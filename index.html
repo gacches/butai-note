@@ -320,7 +320,8 @@ function profile() {
  ${f('affiliation', '所属', `<input id="pf-affiliation" maxlength="40" value="${esc(p.affiliation || '')}" placeholder="劇団名・学校名など" ${prem ? '' : 'disabled'} aria-label="所属">`, !prem)}
  ${f('age', '年齢', num('age', '年齢', '歳', 0, 120, '6em'), !prem)}
  ${btn('saveprof', '保存する', 'pri')}
- <div style="margin-top:12px">${btn('logout', 'ログアウト', 'bad')}</div>`;
+ <div class="row" style="margin-top:12px">${btn('logout', 'ログアウト')}</div>
+ <div class="card"><b>アカウントの削除</b><div class="sub">プロフィール、自分メモ、マーカー、下書きがすべて消え、元に戻せません。</div><div>${btn('delacct', 'アカウントを削除', 'bad')}</div></div>`;
 }
 function printView() {
   const p = V.pr, only = p.scope === 'mine', ck = (k, n) => `<label class="pick"><input type="checkbox" data-p="${k}" ${p[k] ? 'checked' : ''}>${n}</label>`;
@@ -419,6 +420,19 @@ const A = {
   tab(d) { V.tab = d.id; scrollTo(0, 0); },
   close,
   logout() { run(async () => { if (ch) { sb.removeChannel(ch); ch = null; } ok(await sb.auth.signOut()); }); return 'keep'; },
+  delacct() {
+    const lead = GROUPS.filter(g => g.role === 'leader');
+    open('アカウントを削除', `<div>削除すると、次のものがすべて消え、元に戻せません。</div><ul style="margin:0;padding-left:1.4em"><li>アカウントとプロフィール</li><li>自分メモ、マーカー、台本の下書き</li><li>すべての作品への参加</li></ul>
+ <div class="sub">あなたが書いた台本と編集履歴は作品に残り、名前は「退会した人」と表示されます。演じていた役は「演者なし」に戻ります。</div>
+ ${lead.length ? `<div class="demo sub">リーダーの作品（${lead.map(g => esc(g.name)).join('、')}）は、ほかのメンバーがリーダーを引き継ぎます。ほかにメンバーがいない作品は、作品ごと削除されます。</div>` : ''}
+ ${input('delok', '確認のため「削除」と入力してください', '', 'autocomplete="off"')}`, '削除する', async () => {
+      if (val('delok') !== '削除') { toast('確認の欄に「削除」と入力してください。'); return false; }
+      ok(await sb.rpc('delete_my_account'));
+      if (ch) { sb.removeChannel(ch); ch = null; }
+      D = null; GROUPS = []; await sb.auth.signOut({ scope: 'local' });
+      toast('アカウントを削除しました。ご利用ありがとうございました。');
+    }); return 'keep';
+  },
   newg() {
     if (full()) return 'keep';
     open('作品を作る', input('n', '作品名', '', 'required maxlength="40"') + input('d', '概要', '', 'maxlength="80"'), '作る', async () => {
