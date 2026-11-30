@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>台本稽古ノート</title>
+<title>セリフリ</title>
 <meta name="description" content="台本と配役、演出の指示を、稽古の仲間と共有するノート">
 <meta name="theme-color" content="#0f6b5c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,6 +82,14 @@ html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important
 .wrap{padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .brand{font:800 26px/1.4 var(--disp);margin:20px 0 0}
 #il{min-height:96px}
+
+a{color:var(--accent)}
+.policy{display:flex;flex-direction:column;gap:10px;line-height:1.8}
+.policy h1{font:800 21px/1.5 var(--disp)}.policy h2{font:700 17px/1.5 var(--disp);margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.policy p,.policy ol,.policy ul{margin:0}.policy li{margin:2px 0}
+.tw{overflow-x:auto}.tw table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--card)}
+.tw table.wide{min-width:520px}
+.tw th,.tw td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.tw th{background:var(--bg);font-weight:700}
 </style>
 </head>
 <body>
@@ -91,7 +99,7 @@ html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.1"></script>
 <script>
-/* 台本稽古ノート 本番版：データはSupabaseに保存し、同じ作品の人の画面にすぐ反映する */
+/* セリフリ 本番版：データはSupabaseに保存し、同じ作品の人の画面にすぐ反映する */
 const SB_URL = 'https://xeslebrecridqrymmouc.supabase.co';
 const SB_KEY = 'sb_publishable_XsH21u_mkAAKt4c3CdnqcQ_F5EyKnoy'; // 公開用の鍵（アプリに埋め込む前提）
 const APP_URL = location.origin + location.pathname;
@@ -245,21 +253,23 @@ function itemHTML(s, r, edit) {
 }
 function authView() {
   const up = V.auth === 'up', fg = V.auth === 'forgot';
-  if (V.sent) return `<h1 class="brand">台本稽古ノート</h1><div class="card"><b>確認メールを送りました</b><div>${esc(V.sent)} に届いたメールのリンクを開くと、登録が終わります。</div><div class="sub">届かないときは、迷惑メールのフォルダも確かめてください。</div>${btn('authmode', 'ログイン画面へ', 'pri', 'data-v="in"')}</div>`;
-  return `<h1 class="brand">台本稽古ノート</h1><div class="sub">台本と配役、演出の指示を、稽古の仲間と共有するノートです。</div>
+  if (V.sent) return `<h1 class="brand">セリフリ</h1><div class="card"><b>確認メールを送りました</b><div>${esc(V.sent)} に届いたメールのリンクを開くと、登録が終わります。</div><div class="sub">届かないときは、迷惑メールのフォルダも確かめてください。</div>${btn('authmode', 'ログイン画面へ', 'pri', 'data-v="in"')}</div>`;
+  return `<h1 class="brand">セリフリ</h1><div class="sub">台本と配役、演出の指示を、稽古の仲間と共有するノートです。</div>
  ${pendingJoin ? `<div class="demo">招待コード <b>${esc(pendingJoin)}</b> の作品に参加します。ログインか新規登録をしてください。</div>` : ''}
  ${fg ? '' : `<div class="seg" role="group" aria-label="ログインか新規登録">${btn('authmode', 'ログイン', '', `data-v="in" aria-pressed="${!up}"`)}${btn('authmode', '新規登録', '', `data-v="up" aria-pressed="${up}"`)}</div>`}
  <form id="af" class="card">${fg ? '<b>パスワードの再設定</b><div class="sub">登録したメールアドレスに、再設定用のリンクを送ります。</div>' : ''}
- ${up ? input('an', '表示名（台本に出る名前）', '', 'required maxlength="30" autocomplete="nickname"') : ''}
- ${input('ae', 'メールアドレス', '', 'type="email" required autocomplete="email"')}
+ ${up ? input('an', '表示名（台本に出る名前）', V.af?.an || '', 'required maxlength="30" autocomplete="nickname"') : ''}
+ ${input('ae', 'メールアドレス', V.af?.ae || '', 'type="email" required autocomplete="email"')}
  ${fg ? '' : input('ap', 'パスワード（6文字以上）', '', `type="password" required minlength="6" autocomplete="${up ? 'new-password' : 'current-password'}"`)}
+ ${up ? '<div class="sub">登録すると、<a href="#privacy">プライバシーポリシー</a>に同意したものとみなします。</div>' : ''}
  <button class="pri" type="submit">${fg ? 'リンクを送る' : up ? '登録する' : 'ログイン'}</button></form>
- <div>${fg ? btn('authmode', '‹ ログインに戻る', 'link', 'data-v="in"') : btn('authmode', 'パスワードを忘れた', 'link', 'data-v="forgot"')}</div>`;
+ <div>${fg ? btn('authmode', '‹ ログインに戻る', 'link', 'data-v="in"') : btn('authmode', 'パスワードを忘れた', 'link', 'data-v="forgot"')}</div>
+ <div class="sub"><a href="#privacy">プライバシーポリシー</a></div>`;
 }
-const newpwView = () => `<h1 class="brand">台本稽古ノート</h1><form id="npf" class="card"><b>新しいパスワード</b>${input('np', 'パスワード（6文字以上）', '', 'type="password" required minlength="6" autocomplete="new-password"')}<button class="pri" type="submit">変更する</button></form>`;
+const newpwView = () => `<h1 class="brand">セリフリ</h1><form id="npf" class="card"><b>新しいパスワード</b>${input('np', 'パスワード（6文字以上）', '', 'type="password" required minlength="6" autocomplete="new-password"')}<button class="pri" type="submit">変更する</button></form>`;
 function home() {
   const free = ME.plan !== 'premium';
-  return `<div class="row between"><h1>台本稽古ノート</h1>${btn('profile', esc(ME.display_name || 'プロフィール') + ' ›', 'link')}</div>
+  return `<div class="row between"><h1>セリフリ</h1>${btn('profile', esc(ME.display_name || 'プロフィール') + ' ›', 'link')}</div>
  <div class="row between"><h2>参加中の作品</h2><span class="tag">${free ? 'FREE ' + GROUPS.length + ' / 1' : 'PREMIUM'}</span></div>
  ${GROUPS.map(g => `<div class="card"><div class="row between"><b>${esc(g.name)}</b><span class="tag">${RN[g.role]}</span></div>${g.description ? `<div class="sub">${esc(g.description)}</div>` : ''}${btn('open', '台本を開く', 'pri', `data-id="${g.id}"`)}</div>`).join('') || '<div class="card"><b>まだ作品がありません</b><div class="sub">作品を作るか、仲間から届いた招待コードで参加してください。</div></div>'}
  <div class="row">${btn('newg', '作品を作る')}${btn('join', '招待コードで参加')}${btn('profile', 'プロフィール')}${btn('plan', 'プラン')}</div>`;
@@ -320,7 +330,7 @@ function profile() {
  ${f('affiliation', '所属', `<input id="pf-affiliation" maxlength="40" value="${esc(p.affiliation || '')}" placeholder="劇団名・学校名など" ${prem ? '' : 'disabled'} aria-label="所属">`, !prem)}
  ${f('age', '年齢', num('age', '年齢', '歳', 0, 120, '6em'), !prem)}
  ${btn('saveprof', '保存する', 'pri')}
- <div class="row" style="margin-top:12px">${btn('logout', 'ログアウト')}</div>
+ <div class="row" style="margin-top:12px">${btn('logout', 'ログアウト')}<a href="#privacy" class="sub">プライバシーポリシー</a></div>
  <div class="card"><b>アカウントの削除</b><div class="sub">プロフィール、自分メモ、マーカー、下書きがすべて消え、元に戻せません。</div><div>${btn('delacct', 'アカウントを削除', 'bad')}</div></div>`;
 }
 function printView() {
@@ -338,6 +348,78 @@ function printView() {
  <div class="row">${ck('pub', '指示')}${ck('time', '時刻と尺')}${ck('mark', 'マーカー')}${ck('memo', '自分メモ')}</div>
  ${btn('doprint', '印刷する', 'pri')}<div class="sub">A4で印刷されます。スマホでは、印刷画面の「共有」からPDFとして保存することもできます。マーカーと自分メモは、自分が印刷したときだけ入ります。</div>
  <div class="paper${p.time ? '' : ' notime'}"><header><h2>${esc(D.g.name)}</h2><div>${only ? esc(nameOf(U.id)) + 'の出番' : '全体の台本'}・総時間 ${fmt(total())}・${new Date().toLocaleDateString('ja-JP')}</div></header>${body || '<div>印刷する内容がありません。</div>'}</div>`;
+}
+
+/* ---------- プライバシーポリシー（ログインしなくても読める。URLの末尾 #privacy で開く） ---------- */
+const isPrivacy = () => location.hash === '#privacy';
+window.addEventListener('hashchange', () => {
+  if (isPrivacy()) { if (V.view === 'auth') V.af = { an: val('an'), ae: val('ae') }; if (V.view !== 'privacy') V.prevView = V.view; V.view = 'privacy'; scrollTo(0, 0); }
+  else if (V.view === 'privacy') V.view = V.prevView && V.prevView !== 'privacy' ? V.prevView : (U ? 'home' : 'auth');
+  render();
+});
+const tbl = (head, rows) => `<div class="tw"><table class="${head.length > 3 ? 'wide' : ''}"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+function privacyView() {
+  return `<div><a href="#" class="back">‹ 戻る</a></div><article class="policy"><h1>セリフリ プライバシーポリシー</h1>
+<h2>はじめに</h2>
+<p>「セリフリ」（https://gacches.github.io/serifuri/ 。以下「本サービス」）の運営者は、利用者の個人情報を、個人情報の保護に関する法律（個人情報保護法）とその他の法令に従って取り扱います。</p>
+<p>このプライバシーポリシーでは、本サービスが預かる情報と、その使い道、守り方、利用者ができる請求について説明します。本サービスを利用すると、このポリシーに同意したものとみなします。</p>
+<h2>取得する情報</h2>
+<p>本サービスは、次の情報を取得します。プロフィールの項目はすべて任意です。</p>
+${tbl(['情報', '内容', '取得するとき'], [
+    ['アカウント', 'メールアドレス、パスワード、表示名。パスワードは元に戻せない形（ハッシュ化）で保存し、運営者も見られません', '登録、プロフィールの編集'],
+    ['プロフィール', '性別、身長、所属、年齢と、項目ごとの公開設定', 'プロフィールの編集'],
+    ['利用プラン', 'FREEかPREMIUMか', '登録、プランの変更'],
+    ['作品のデータ', '作品名と概要、シーン、セリフ、動き、ト書き、尺、指示とその文字色、登場人物と演者、招待コード、参加メンバーと権限', '作品の作成、参加、編集'],
+    ['自分だけの情報', '自分メモとその文字色、マーカー、「台本を書く」の下書き', '入力したとき'],
+    ['編集履歴', '誰が、いつ、何を編集したか', '編集、参加、退会'],
+    ['端末に保存する情報', 'ログイン状態を保つための情報、表示の設定（縦書き・印刷の設定）、「まとめて書く」の下書き。利用者のブラウザの中だけに保存します', '利用中'],
+    ['アクセスの記録', 'IPアドレス、ブラウザの種類、アクセス日時など。下の「外部サービス」が自動で記録します', 'ページを開いたとき']])}
+<h2>利用目的</h2>
+<p>取得した情報は、次の目的にだけ使います。これ以外の目的で使う場合は、あらかじめ本人の同意を得ます。</p>
+<ol><li>本サービスの提供（ログイン、作品と台本の保存・表示・印刷）</li><li>同じ作品のメンバーとの共有と、編集内容のリアルタイム反映</li><li>本人確認と、登録確認・パスワード再設定のメール送信</li><li>利用プラン（FREE・PREMIUM）の管理</li><li>お問い合わせへの対応と、重要なお知らせの連絡</li><li>不正利用の防止と、障害の調査・対応</li><li>本サービスの改善（個人を特定しない形にまとめて分析します）</li></ol>
+<h2>ほかの利用者に見える情報</h2>
+<p>あなたの情報が見えるのは、同じ作品に参加しているメンバーだけです。作品に参加していない人には、作品も名前も表示されません。</p>
+${tbl(['情報', '見える人'], [
+    ['表示名', '同じ作品のメンバー'],
+    ['プロフィールで「公開」にした項目', '同じ作品のメンバー（FREEプランの方は性別だけ）'],
+    ['作品のデータ、編集履歴', '同じ作品のメンバー'],
+    ['公開していないプロフィールの項目、メールアドレス、利用プラン', '本人だけ'],
+    ['自分メモ、マーカー、「台本を書く」の下書き', '本人だけ（作品のリーダーにも見えません）']])}
+<p>招待コードや招待リンクを知っている人は、その作品に参加できます。送る相手にはご注意ください。</p>
+<h2>第三者への提供と外部サービス</h2>
+<p>運営者は、本人の同意なく個人情報を第三者に提供しません。ただし、次の場合は除きます。</p>
+<ul><li>法令に基づく場合（裁判所や警察などからの法令に基づく照会など）</li><li>人の生命・身体・財産を守るために必要で、本人の同意を得るのが難しい場合</li><li>そのほか、個人情報保護法で認められている場合</li></ul>
+<p>本サービスは、次の外部サービスを使っています。ページを開くと、文字や機能を読み込むために、利用者の端末から各サービスへ通信が行われます。</p>
+${tbl(['サービス', '提供元', '使い道', '送られる・保存される情報'], [
+    ['Supabase', 'Supabase, Inc.（米国）', 'アカウントの管理、データの保存、リアルタイム反映、メールの送信', '「取得する情報」のうち、端末に保存する情報以外のすべて。保存先は日本（東京）のサーバーです'],
+    ['GitHub Pages', 'GitHub, Inc.（米国）', '本サービスのページの配信', 'IPアドレス、ブラウザの情報などのアクセス記録'],
+    ['jsDelivr', 'jsDelivr（海外の配信サービス）', 'データ保存のためのプログラムの配信', 'IPアドレス、ブラウザの情報などのアクセス記録'],
+    ['Google Fonts', 'Google LLC（米国）', '文字（フォント）の表示', 'IPアドレス、ブラウザの情報などのアクセス記録']])}
+<p>Supabaseは、運営者がデータの保管に使うサービスで、データは運営者の管理のもとで取り扱われます。そのほかの3つのサービスによる情報の取り扱いは、各社のプライバシーポリシーに従います。</p>
+<p>本サービスは、現在、広告とアクセス解析のツールを使っていません。有料プランの決済や広告を始めるときは、このポリシーを改定してお知らせします。</p>
+<h2>安全管理のための措置</h2>
+<p>運営者は、個人情報の漏えい、紛失、改ざんを防ぐために、次の措置をとっています。</p>
+<ul><li><b>取り扱いのルール</b>：個人情報を扱うのは運営者だけです。管理用のアカウントをほかの人と共有しません</li><li><b>アクセスの制限</b>：データベースで、利用者ごと・作品ごとに読み書きできる範囲を制限しています。権限のない人は、他人のデータや公開していない項目を読めません</li><li><b>通信とパスワード</b>：通信はすべて暗号化（HTTPS）しています。パスワードは元に戻せない形で保存します</li><li><b>外国の制度の把握</b>：データの保管に使うサービスの提供元は米国の事業者です。米国の個人情報保護の制度を把握したうえで、このページに書いた措置をとっています</li></ul>
+<h2>保存期間と削除</h2>
+<p>情報は、アカウントがある間保存します。アカウントを削除すると、下の表のとおり削除します。</p>
+${tbl(['場合', '扱い'], [
+    ['アカウントを削除した', '「プロフィール」画面の「アカウントを削除」から、いつでも削除できます。アカウント、プロフィール、自分メモ、マーカー、下書き、作品への参加情報がすぐに削除され、元に戻せません。リーダーだった作品はほかのメンバーがリーダーを引き継ぎ、ほかにメンバーがいない作品は作品ごと削除されます'],
+    ['作品から退会した', '参加情報を削除し、演じていた役は「演者なし」に戻ります。その作品での自分メモとマーカーは、本人だけが見られる形で残ります。削除を希望する場合はご連絡ください'],
+    ['作品が削除された', 'その作品の台本、登場人物、編集履歴と、参加者全員の自分メモ・マーカー・下書きを削除します。作品の削除は、リーダーからのご依頼で行います']])}
+<p>アカウントを削除した後も、あなたが編集した台本と編集履歴は作品に残り、履歴の名前は「退会した人」と表示されます。</p>
+<h2>未成年の方の利用</h2>
+<p>未成年の方は、保護者の同意を得てから本サービスを利用してください。プロフィールの年齢や所属は入力しなくても使えます。入力した項目も、「公開」にしない限りほかの人には表示されません。</p>
+<h2>開示・訂正・利用停止などの請求</h2>
+<p>あなたは、本サービスが預かる自分の個人情報について、次の請求ができます。</p>
+<ul><li>利用目的の通知</li><li>開示（どんな情報を預かっているかの確認）と、第三者への提供の記録の開示</li><li>訂正・追加・削除</li><li>利用の停止・消去と、第三者への提供の停止</li></ul>
+<p>請求は、登録したメールアドレスから、下のお問い合わせ先へメールで送ってください。登録したメールアドレスからの送信で、本人確認とします。手数料はかかりません。回答はメールで、遅滞なく行います。</p>
+<p>表示名とプロフィールは、アプリの「プロフィール」画面からいつでも自分で直せます。</p>
+<h2>方針の変更とお問い合わせ先</h2>
+<p>このポリシーを変えるときは、本サービスの画面でお知らせします。利用目的の追加など重要な変更は、変更の前にお知らせします。</p>
+<p>個人情報の取り扱いに関するご質問、苦情、請求は、次の窓口で受け付けます。</p>
+${tbl(['項目', '内容'], [['運営者', 'セリフリ運営（ガチがちぇす）'], ['お問い合わせ先', '<span style="user-select:all">gacches.serifuri@gmail.com</span>']])}
+<p>運営者の氏名は、お問い合わせいただいた方に遅滞なくお知らせします。</p>
+<p>制定：2026年11月30日</p></article>`;
 }
 
 /* ---------- 台本を書く画面。縦書き・横書きはここだけで切り替える ---------- */
@@ -450,7 +532,7 @@ const A = {
     }); return 'keep';
   },
   copyinv() {
-    const link = APP_URL + '?join=' + encodeURIComponent(D.g.invite_code), text = `「${D.g.name}」の台本に招待します。\n${link}`;
+    const link = APP_URL + '?join=' + encodeURIComponent(D.g.invite_code), text = `セリフリで「${D.g.name}」の台本に招待します。\n${link}`;
     const fallback = () => open('招待リンク', `<div class="sub">長押しでコピーして、LINEなどで送ってください。</div><textarea readonly id="il">${esc(text)}</textarea>`, null, null);
     try { navigator.clipboard.writeText(text).then(() => toast('招待リンクをコピーしました。LINEなどに貼り付けて送ってください。'), fallback); } catch (e) { fallback(); }
     return 'keep';
@@ -590,10 +672,10 @@ function shift(d, n) {
 
 /* ---------- 表示 ---------- */
 function render() {
-  if (V.view !== 'auth' && V.view !== 'newpw' && V.view !== 'loading' && !U) V.view = 'auth';
+  if (!['auth', 'newpw', 'loading', 'privacy'].includes(V.view) && !U) V.view = 'auth';
   if (['work', 'print', 'write'].includes(V.view) && !D) V.view = 'home';
   if (V.view === 'write' && !canEdit()) V.view = 'work';
-  const views = { loading: () => '<div class="sub">読み込み中…</div>', auth: authView, newpw: newpwView, home, work, write: writer, plan, profile, print: printView };
+  const views = { loading: () => '<div class="sub">読み込み中…</div>', auth: authView, newpw: newpwView, privacy: privacyView, home, work, write: writer, plan, profile, print: printView };
   $('app').innerHTML = views[V.view]();
   if (V.view === 'write') { const t = $('wt'); t.setSelectionRange(t.value.length, t.value.length); status(); }
   document.body.classList.toggle('mine', V.view === 'work' && V.tab === 'mine');
@@ -640,14 +722,14 @@ document.addEventListener('change', e => {
 let authKey = '∅';
 async function afterAuth() {
   if (V.view === 'newpw') { render(); return; }
-  if (!U) { if (ch) { sb.removeChannel(ch); ch = null; } D = null; GROUPS = []; ME = null; V.view = 'auth'; render(); return; }
+  if (!U) { if (ch) { sb.removeChannel(ch); ch = null; } D = null; GROUPS = []; ME = null; V.prevView = 'auth'; V.view = isPrivacy() ? 'privacy' : 'auth'; render(); return; }
   V.view = 'loading'; render();
   try { await loadMe(); await loadGroups(); } catch (e) { toast(errMsg(e)); }
-  V.view = 'home'; V.sent = ''; render();
+  V.prevView = 'home'; V.view = isPrivacy() ? 'privacy' : 'home'; V.sent = ''; render();
   if (pendingJoin) { history.replaceState(null, '', APP_URL); A.join({ code: pendingJoin }); }
 }
 function boot() {
-  if (!sb) { $('app').innerHTML = '<h1 class="brand">台本稽古ノート</h1><div class="card">アプリを読み込めませんでした。通信の良い所で、ページを開き直してください。</div>'; return; }
+  if (!sb) { $('app').innerHTML = '<h1 class="brand">セリフリ</h1><div class="card">アプリを読み込めませんでした。通信の良い所で、ページを開き直してください。</div>'; return; }
   render();
   sb.auth.onAuthStateChange((ev, session) => {
     if (ev === 'PASSWORD_RECOVERY') { U = session?.user || U; authKey = U?.id || ''; V.view = 'newpw'; render(); return; }
