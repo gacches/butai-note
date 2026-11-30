@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>台本稽古ノート</title>
+<meta name="description" content="台本と配役、演出の指示を、稽古の仲間と共有するノート">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
+<style>
+/* layout: 1カラムのスマホ向け台本。左に開始時刻、右に本文。下部にタブ */
+:root{--bg:#f3f5f4;--card:#fff;--fg:#17211f;--sub:#5b6a66;--line:#d8dfdc;--accent:#0f6b5c;--on:#fff;--move:#9a5b00;--movebg:#fff3dd;--priv:#6a3fa0;--privbg:#f1eafa;--pub:#1c5d96;--pubbg:#e5f0fa;--bad:#b3261e;--disp:"Shippori Mincho",serif;--body:"Zen Kaku Gothic New",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101615;--card:#19211f;--fg:#e8efec;--sub:#9aaba6;--line:#2c3835;--accent:#5cc7b0;--on:#06201a;--move:#f0bd66;--movebg:#352a14;--priv:#c6a6f0;--privbg:#2a2138;--pub:#8cc3f2;--pubbg:#16293a;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101615;--card:#19211f;--fg:#e8efec;--sub:#9aaba6;--line:#2c3835;--accent:#5cc7b0;--on:#06201a;--move:#f0bd66;--movebg:#352a14;--priv:#c6a6f0;--privbg:#2a2138;--pub:#8cc3f2;--pubbg:#16293a;--bad:#ff8a80;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.65 var(--body)}
+/* 自分の出番を表示中は画面全体をピンクにする */
+body.mine{--bg:#f9cfdc;--card:#ffe9ef;--line:#e5a3b8;--accent:#a3134b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body.mine{--bg:#3d1424;--card:#521d31;--line:#85405a;--accent:#ff9fc0}}
+:root[data-theme="dark"] body.mine{--bg:#3d1424;--card:#521d31;--line:#85405a;--accent:#ff9fc0}
+body.mine .sub,body.mine .time,body.mine .tabs button{color:var(--fg)}
+body.mine .tabs button[aria-current="true"]{background:var(--accent);color:var(--on);box-shadow:none}
+*{box-sizing:border-box}
+.wrap{max-width:640px;margin:0 auto;padding-block:12px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere}
+h1{font:800 22px/1.4 var(--disp);margin:0}h2{font:600 17px/1.4 var(--disp);margin:8px 0 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.sub{color:var(--sub);font-size:13px}
+button,select,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;max-width:100%}
+input,textarea,select{font-size:16px}textarea{width:100%;min-height:76px}
+button{cursor:pointer;font-weight:500}button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+button.link{border:0;background:none;color:var(--accent);padding:4px 6px}
+button.bad{color:var(--bad)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.tag{font-size:12px;border-radius:99px;padding:1px 10px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+.item{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding-top:10px}
+.time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--sub)}
+.speech{font:600 17px/1.7 var(--disp)}
+.move{background:var(--movebg);border-radius:8px;padding:6px 10px}.move b{color:var(--move)}
+.note{border-radius:8px;padding:6px 10px;font-size:14px;white-space:pre-wrap}
+.pub{background:var(--pubbg)}.pub b{color:var(--pub)}
+.priv{background:var(--privbg)}.priv b{color:var(--priv)}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:5}
+.tabs button{flex:1;min-width:0;max-width:130px;border:0;background:none;color:var(--sub);padding:10px 0;font-size:12.5px;white-space:nowrap}.tabs button[aria-current="true"]{color:var(--accent);font-weight:700;box-shadow:inset 0 -3px var(--accent)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:90%;overflow:auto;border-radius:16px 16px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}label select,label input,label textarea{color:var(--fg)}
+.demo{border:1px dashed var(--accent);border-radius:10px;padding:8px 12px}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));margin:auto;max-width:480px;background:var(--fg);color:var(--bg);border-radius:10px;padding:10px 14px;z-index:30}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+#wt{height:40vh;height:40dvh;min-height:220px;padding:14px;line-height:1.9;font-family:var(--disp);resize:none}
+#wt.vert,#prev.vert{writing-mode:vertical-rl;text-orientation:mixed}
+#prev{background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;font:14px/1.7 var(--disp);max-height:9.5em;overflow:auto}
+#prev.vert{height:12em;max-height:none}#prev p{margin:0}
+/* 指示の文字色とマーカー */
+:root{--dc-red:#c62828;--dc-blue:#1565c0;--dc-green:#2e7d32;--dc-orange:#b45309;--dc-purple:#7b1fa2;--mk-yellow:#fff176;--mk-pink:#f8bbd0;--mk-green:#c5e1a5;--mk-blue:#b3e5fc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--dc-red:#ff8a80;--dc-blue:#90caf9;--dc-green:#a5d6a7;--dc-orange:#ffb74d;--dc-purple:#ce93d8;--mk-yellow:rgba(255,235,59,.4);--mk-pink:rgba(244,143,177,.42);--mk-green:rgba(156,204,101,.4);--mk-blue:rgba(79,195,247,.4)}}
+:root[data-theme="dark"]{--dc-red:#ff8a80;--dc-blue:#90caf9;--dc-green:#a5d6a7;--dc-orange:#ffb74d;--dc-purple:#ce93d8;--mk-yellow:rgba(255,235,59,.4);--mk-pink:rgba(244,143,177,.42);--mk-green:rgba(156,204,101,.4);--mk-blue:rgba(79,195,247,.4)}
+.dc-red{color:var(--dc-red)}.dc-blue{color:var(--dc-blue)}.dc-green{color:var(--dc-green)}.dc-orange{color:var(--dc-orange)}.dc-purple{color:var(--dc-purple)}
+.mk{padding:0 1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mk-yellow{background:linear-gradient(transparent 40%,var(--mk-yellow) 40%)}.mk-pink{background:linear-gradient(transparent 40%,var(--mk-pink) 40%)}.mk-green{background:linear-gradient(transparent 40%,var(--mk-green) 40%)}.mk-blue{background:linear-gradient(transparent 40%,var(--mk-blue) 40%)}
+label.pick{flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;color:var(--fg);cursor:pointer}
+label.pick:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}label.pick:has(input:disabled){opacity:.45;cursor:default}
+.pick input{margin:0;padding:0}
+.sheet button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+/* 印刷プレビュー：紙なのでどちらのテーマでも白地に黒 */
+.paper{--dc-red:#c62828;--dc-blue:#1565c0;--dc-green:#2e7d32;--dc-orange:#b45309;--dc-purple:#7b1fa2;--mk-yellow:#fff176;--mk-pink:#f8bbd0;--mk-green:#c5e1a5;--mk-blue:#b3e5fc;background:#fff;color:#151515;font:13px/1.8 var(--disp);padding:28px 22px;border-radius:4px;box-shadow:0 1px 8px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:16px;color-scheme:light}
+.paper header{border-bottom:1.5px solid #151515;padding-bottom:6px}.paper header h2{font:800 19px/1.4 var(--disp);margin:0}.paper header div{font:12px var(--body);color:#555}
+.paper section{display:flex;flex-direction:column;gap:5px}
+.paper h3{font:700 15px/1.5 var(--disp);margin:0;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #cfcfcf;break-after:avoid}
+.pi{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;break-inside:avoid}.notime .pi{grid-template-columns:minmax(0,1fr)}
+.pt{font:11.5px/2 var(--body);color:#666;font-variant-numeric:tabular-nums}
+.pd{font:12px/1.6 var(--body);color:#151515;margin:1px 0 0}.pd b{color:#1c5d96;font-weight:700}
+.pc{font:12px/1.6 var(--body);color:#666}.pm{color:#6b4a00}
+@media print{@page{size:A4;margin:14mm}body{background:#fff}body *{visibility:hidden}.paper,.paper *{visibility:visible}
+ .paper{position:absolute;left:0;right:0;top:0;box-shadow:none;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.tabs,.ov,.toast{display:none!important}}
+
+/* 単体のページとして動かすための土台 */
+html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important}img{max-width:100%}
+.wrap{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.brand{font:800 26px/1.4 var(--disp);margin:20px 0 0}
+#il{min-height:96px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="sub">読み込み中…</div></div>
+<nav class="tabs" id="tabs" hidden></nav>
+<div class="ov" id="ov" hidden><form class="sheet" id="sheet"></form></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.1"></script>
+<script>
+/* 台本稽古ノート 本番版：データはSupabaseに保存し、同じ作品の人の画面にすぐ反映する */
+const SB_URL = 'https://xeslebrecridqrymmouc.supabase.co';
+const SB_KEY = 'sb_publishable_XsH21u_mkAAKt4c3CdnqcQ_F5EyKnoy'; // 公開用の鍵（アプリに埋め込む前提）
+const APP_URL = location.origin + location.pathname;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+const btn = (a, label, cls = '', extra = '') => `<button type="button" class="${cls}" data-a="${a}" ${extra}>${label}</button>`;
+const val = id => ($(id)?.value || '').trim();
+const area = (id, l, v, x = '') => `<label>${l}<textarea id="${id}" ${x}>${esc(v)}</textarea></label>`;
+const input = (id, l, v, x = '') => `<label>${l}<input id="${id}" value="${esc(v)}" ${x}></label>`;
+const ok = ({ data, error }) => { if (error) throw error; return data; };
+
+let sb = null;
+try { sb = window.supabase.createClient(SB_URL, SB_KEY); } catch (e) { /* 読み込み失敗は boot で表示 */ }
+
+/* 端末ごとの表示設定だけをブラウザに残す */
+const PK = 'butai-note-prefs';
+const V = { view: 'loading', tab: 'script', gid: null, vert: false, auth: 'in', sent: '', pr: { scope: 'all', pub: true, time: true, mark: true, memo: false } };
+try { const p = JSON.parse(localStorage.getItem(PK)); if (p) { V.vert = !!p.vert; if (p.pr) Object.assign(V.pr, p.pr); } } catch (e) { }
+const savePrefs = () => { try { localStorage.setItem(PK, JSON.stringify({ vert: V.vert, pr: V.pr })); } catch (e) { } };
+const local = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { } } };
+
+let U = null, ME = null, DET = {}, GROUPS = [], D = null, ch = null;
+let pendingJoin = new URLSearchParams(location.search).get('join');
+if (/type=recovery/.test(location.hash)) V.view = 'newpw';
+
+const RN = { leader: 'リーダー', editor: '編集権限あり', member: '一般メンバー' };
+const DC = { '': '標準', red: '赤', blue: '青', green: '緑', orange: 'オレンジ', purple: '紫' };
+const MK = { yellow: '黄', pink: 'ピンク', green: '緑', blue: '青' };
+const GEN = ['', '女性', '男性', 'その他'];
+const dcls = c => c && DC[c] ? 'dc-' + c : '';
+
+let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 4500); }
+function errMsg(e) {
+  const m = String(e?.message || e || '');
+  if (/無料プラン|FREEプラン|招待コード|ログインが必要|アカウントが/.test(m)) return m;
+  if (/row-level security|permission denied/i.test(m)) return 'この操作をする権限がありません。';
+  if (/script_items_character_id_group_id_fkey/.test(m)) return '台本で使っている役は削除できません。';
+  if (/duplicate key/.test(m) && /characters/.test(m)) return '同じ役名があります。';
+  if (/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return '通信できませんでした。電波の良い所でもう一度試してください。';
+  if (/Invalid login credentials/i.test(m)) return 'メールアドレスかパスワードが違います。';
+  if (/Email not confirmed/i.test(m)) return 'メールの確認がまだです。届いたメールのリンクを開いてください。';
+  if (/already registered|already been registered/i.test(m)) return 'このメールアドレスは登録済みです。ログインしてください。';
+  if (/Password should be|at least 6/i.test(m)) return 'パスワードは6文字以上にしてください。';
+  if (/rate limit|security purposes/i.test(m)) return '短い間に何度も送信されました。しばらく待ってから試してください。';
+  if (/check constraint/i.test(m)) return '入力できない値が含まれています。文字数や数字を確かめてください。';
+  return 'うまくいきませんでした（' + m.slice(0, 80) + '）';
+}
+async function run(fn) { try { await fn(); } catch (e) { console.error(e); toast(errMsg(e)); } }
+const log = async t => { if (D) await sb.from('edit_histories').insert({ group_id: D.g.id, summary: t.slice(0, 200) }); };
+
+/* ---------- 読み込み ---------- */
+async function loadMe() {
+  ME = ok(await sb.from('profiles').select('id,display_name,plan').eq('id', U.id).maybeSingle()) || { id: U.id, display_name: '', plan: 'free' };
+  DET = ok(await sb.from('profile_details').select('*').eq('user_id', U.id).maybeSingle()) || {};
+}
+async function loadGroups() {
+  const rows = ok(await sb.from('group_members').select('role,groups(id,name,description,invite_code)').eq('user_id', U.id));
+  GROUPS = rows.filter(r => r.groups).map(r => ({ ...r.groups, role: r.role })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+}
+async function loadGroup(gid) {
+  const q = t => sb.from(t).select('*').eq('group_id', gid);
+  const [g, mem, ppl, sc, it, chs, lg, memo, mk, dr] = await Promise.all([
+    sb.from('groups').select('*').eq('id', gid).maybeSingle(),
+    sb.from('group_members').select('user_id,role').eq('group_id', gid),
+    sb.rpc('group_profiles', { gid }),
+    q('scenes').order('position').order('created_at'),
+    q('script_items').order('position').order('updated_at'),
+    q('characters').order('created_at'),
+    sb.from('edit_histories').select('user_id,summary,created_at').eq('group_id', gid).order('created_at', { ascending: false }).limit(50),
+    sb.from('private_memos').select('item_id,body,color').eq('group_id', gid),
+    sb.from('markers').select('item_id,color').eq('group_id', gid),
+    sb.from('drafts').select('body').eq('group_id', gid).maybeSingle()]);
+  const grp = ok(g), members = ok(mem);
+  if (!grp || !members.some(m => m.user_id === U.id)) { D = null; return false; }
+  const items = ok(it), keepDraft = D && D.g.id === gid && V.view === 'write';
+  D = {
+    g: grp, role: members.find(m => m.user_id === U.id).role, members,
+    people: Object.fromEntries(ok(ppl).map(p => [p.user_id, p])),
+    scenes: ok(sc).map(s => ({ ...s, items: items.filter(x => x.scene_id === s.id) })),
+    chars: ok(chs), log: ok(lg),
+    memos: Object.fromEntries(ok(memo).map(m => [m.item_id, m])),
+    marks: Object.fromEntries(ok(mk).map(m => [m.item_id, m.color])),
+    draft: keepDraft ? D.draft : (ok(dr)?.body || '')
+  };
+  return true;
+}
+/* 他の人の編集が届いたら、少し待ってまとめて読み直す */
+let rt = null;
+function refresh() {
+  clearTimeout(rt);
+  rt = setTimeout(async () => {
+    if (!D) return;
+    try {
+      if (!await loadGroup(D.g.id)) { if (ch) { sb.removeChannel(ch); ch = null; } toast('この作品から外れました。'); V.view = 'home'; await loadGroups(); render(); return; }
+    } catch (e) { console.warn('refresh failed', e); return; }
+    if (V.view === 'write') status(); else if (V.view === 'work' || V.view === 'print') render();
+  }, 300);
+}
+function subscribe(gid) {
+  if (ch) sb.removeChannel(ch);
+  ch = sb.channel('group-' + gid);
+  for (const t of ['scenes', 'script_items', 'characters', 'group_members', 'edit_histories']) {
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: 'group_id=eq.' + gid }, refresh);
+    ch.on('postgres_changes', { event: 'DELETE', schema: 'public', table: t }, refresh);
+  }
+  ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'groups', filter: 'id=eq.' + gid }, refresh);
+  ch.subscribe();
+}
+
+/* ---------- 台本の計算と表記 ---------- */
+function timeline(items) { let prev = 0, end = 0; const rows = items.map((x, i) => { const start = x.simultaneous && i ? prev : end; prev = start; end = Math.max(end, start + x.seconds); return { x, i, start }; }); return { rows, total: end }; }
+const total = () => D.scenes.reduce((n, s) => n + timeline(s.items).total, 0);
+const nameOf = uid => D.people[uid]?.display_name || '退会した人';
+const charOf = x => D.chars.find(c => c.id === x.character_id);
+const perfName = c => c && c.performer_id && D.members.some(m => m.user_id === c.performer_id) ? nameOf(c.performer_id) : '演者なし';
+/* 表記は「役名(アカウント名)」に統一 */
+const label = x => { const c = charOf(x); return c ? esc(c.name) + '(' + esc(perfName(c)) + ')' : x.kind === 'move' ? 'ト書き' : '役名なし'; };
+const isMine = x => charOf(x)?.performer_id === U.id;
+const canEdit = () => D && (D.role === 'leader' || D.role === 'editor');
+const roles = () => D.chars.map(c => c.name);
+const known = n => { const c = D.chars.find(c => c.name === n); return c && c.performer_id && D.members.some(m => m.user_id === c.performer_id) ? c.performer_id : ''; };
+const memberOpts = sel => D.members.map(m => `<option value="${m.user_id}" ${sel === m.user_id ? 'selected' : ''}>${esc(nameOf(m.user_id))}</option>`).join('');
+const nextPos = arr => arr.length ? Math.max(...arr.map(x => x.position)) + 1 : 1;
+const clampSec = v => Math.min(3600, Math.max(0, Math.round(+v) || 0));
+const badName = n => !n || n.length > 20 || /[「」：:\n]/.test(n) || /^[○〇◯■＊*]/.test(n);
+const cueOf = (s, r) => { const p = s.items.slice(0, r.i).reverse().find(x => x.kind === 'line' || isMine(x)); return p && !isMine(p) ? p : null; };
+const pick = (name, cur, l = '指示の文字色') => `<div class="sub">${l}</div><div class="row">${Object.entries(DC).map(([k, n]) => `<label class="pick"><input type="radio" name="${name}" value="${k}" ${(cur || '') === k ? 'checked' : ''}><span class="${dcls(k)}">${n}</span></label>`).join('')}</div>`;
+const picked = name => document.querySelector(`input[name="${name}"]:checked`)?.value || '';
+const profTags = uid => { const p = D.people[uid] || {}, out = []; if (p.gender) out.push('性別 ' + p.gender); if (p.height) out.push('身長 ' + p.height + 'cm'); if (p.affiliation) out.push('所属 ' + p.affiliation); if (p.age !== null && p.age !== undefined) out.push('年齢 ' + p.age + '歳'); return out; };
+
+/* 役名がなければ登場人物に追加し、演者が未定なら選んだ人を入れる */
+async function ensureChar(n, perf) {
+  let c = D.chars.find(c => c.name === n);
+  if (!c) { c = ok(await sb.from('characters').insert({ group_id: D.g.id, name: n, performer_id: perf || null }).select().single()); D.chars.push(c); }
+  else if (!c.performer_id && perf) { ok(await sb.from('characters').update({ performer_id: perf }).eq('id', c.id)); c.performer_id = perf; }
+  return c.id;
+}
+
+/* ---------- 画面 ---------- */
+function itemHTML(s, r, edit) {
+  const x = r.x, m = D.memos[x.id], mk = D.marks[x.id] && MK[D.marks[x.id]] ? D.marks[x.id] : '';
+  return `<div class="item"><div class="time">${fmt(r.start)}<br>${x.seconds}秒</div><div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+ <div><b>${label(x)}</b>${x.simultaneous ? '<span class="sub"> ・直前と同時</span>' : ''}</div>
+ ${x.kind === 'line' ? `<div class="speech">「<span class="${mk ? 'mk mk-' + mk : ''}">${esc(x.body)}</span>」</div>` : `<div class="move"><b>動き</b> ${esc(x.body)}</div>`}
+ ${x.direction ? `<div class="note pub"><b>全体指示</b> <span class="${dcls(x.direction_color)}">${esc(x.direction)}</span></div>` : ''}
+ ${m ? `<div class="note priv"><b>自分だけ</b> <span class="${dcls(m.color)}">${esc(m.body)}</span></div>` : ''}
+ <div class="row">${btn('memo', m ? '自分メモを直す' : '＋自分メモ', 'link', `data-id="${x.id}"`)}${x.kind === 'line' ? btn('mark', mk ? 'マーカーを変える' : '＋マーカー', 'link', `data-id="${x.id}"`) : ''}
+ ${edit ? btn('item', '編集', 'link', `data-s="${s.id}" data-id="${x.id}"`) + btn('up', '↑', 'link', `data-s="${s.id}" data-id="${x.id}" aria-label="上へ" ${r.i ? '' : 'disabled'}`) + btn('down', '↓', 'link', `data-s="${s.id}" data-id="${x.id}" aria-label="下へ" ${r.i < s.items.length - 1 ? '' : 'disabled'}`) : ''}</div></div></div>`;
+}
+function authView() {
+  const up = V.auth === 'up', fg = V.auth === 'forgot';
+  if (V.sent) return `<h1 class="brand">台本稽古ノート</h1><div class="card"><b>確認メールを送りました</b><div>${esc(V.sent)} に届いたメールのリンクを開くと、登録が終わります。</div><div class="sub">届かないときは、迷惑メールのフォルダも確かめてください。</div>${btn('authmode', 'ログイン画面へ', 'pri', 'data-v="in"')}</div>`;
+  return `<h1 class="brand">台本稽古ノート</h1><div class="sub">台本と配役、演出の指示を、稽古の仲間と共有するノートです。</div>
+ ${pendingJoin ? `<div class="demo">招待コード <b>${esc(pendingJoin)}</b> の作品に参加します。ログインか新規登録をしてください。</div>` : ''}
+ ${fg ? '' : `<div class="seg" role="group" aria-label="ログインか新規登録">${btn('authmode', 'ログイン', '', `data-v="in" aria-pressed="${!up}"`)}${btn('authmode', '新規登録', '', `data-v="up" aria-pressed="${up}"`)}</div>`}
+ <form id="af" class="card">${fg ? '<b>パスワードの再設定</b><div class="sub">登録したメールアドレスに、再設定用のリンクを送ります。</div>' : ''}
+ ${up ? input('an', '表示名（台本に出る名前）', '', 'required maxlength="30" autocomplete="nickname"') : ''}
+ ${input('ae', 'メールアドレス', '', 'type="email" required autocomplete="email"')}
+ ${fg ? '' : input('ap', 'パスワード（6文字以上）', '', `type="password" required minlength="6" autocomplete="${up ? 'new-password' : 'current-password'}"`)}
+ <button class="pri" type="submit">${fg ? 'リンクを送る' : up ? '登録する' : 'ログイン'}</button></form>
+ <div>${fg ? btn('authmode', '‹ ログインに戻る', 'link', 'data-v="in"') : btn('authmode', 'パスワードを忘れた', 'link', 'data-v="forgot"')}</div>`;
+}
+const newpwView = () => `<h1 class="brand">台本稽古ノート</h1><form id="npf" class="card"><b>新しいパスワード</b>${input('np', 'パスワード（6文字以上）', '', 'type="password" required minlength="6" autocomplete="new-password"')}<button class="pri" type="submit">変更する</button></form>`;
+function home() {
+  const free = ME.plan !== 'premium';
+  return `<div class="row between"><h1>台本稽古ノート</h1>${btn('profile', esc(ME.display_name || 'プロフィール') + ' ›', 'link')}</div>
+ <div class="row between"><h2>参加中の作品</h2><span class="tag">${free ? 'FREE ' + GROUPS.length + ' / 1' : 'PREMIUM'}</span></div>
+ ${GROUPS.map(g => `<div class="card"><div class="row between"><b>${esc(g.name)}</b><span class="tag">${RN[g.role]}</span></div>${g.description ? `<div class="sub">${esc(g.description)}</div>` : ''}${btn('open', '台本を開く', 'pri', `data-id="${g.id}"`)}</div>`).join('') || '<div class="card"><b>まだ作品がありません</b><div class="sub">作品を作るか、仲間から届いた招待コードで参加してください。</div></div>'}
+ <div class="row">${btn('newg', '作品を作る')}${btn('join', '招待コードで参加')}${btn('profile', 'プロフィール')}${btn('plan', 'プラン')}</div>`;
+}
+function work() {
+  const edit = canEdit();
+  let h = `<div>${btn('home', '‹ マイページ', 'link')}</div><h1>${esc(D.g.name)}</h1><div class="row between"><div class="row"><span class="tag">${esc(nameOf(U.id))}：${RN[D.role]}</span><span class="tag">総時間 ${fmt(total())}</span></div>${V.tab === 'script' || V.tab === 'mine' ? btn('print', '印刷') : ''}</div>`;
+  if (V.tab === 'script' || V.tab === 'mine') {
+    const only = V.tab === 'mine', count = D.scenes.reduce((c, s) => c + s.items.filter(isMine).length, 0);
+    h += `<div class="demo">${only ? `<b>${esc(nameOf(U.id))}の出番だけ</b>を表示中（${count}件）。「きっかけ」は直前の相手のセリフです。` : '<b>作品全体</b>を最初から順に表示中。全員分のセリフと動きが並びます。'}</div>`;
+    if (only && !count) h += '<div class="card">自分の出番がありません。演者は「登場人物」で決まります。</div>';
+    if (edit && !only) h += btn('write', '台本を書く（縦書き・横書き）', 'pri');
+    h += D.scenes.map((s, n) => {
+      const t = timeline(s.items), rows = only ? t.rows.filter(r => isMine(r.x)) : t.rows;
+      if (only && !rows.length) return '';
+      const cue = r => { if (!only) return ''; const p = cueOf(s, r); return p ? `<div class="sub" style="border-top:1px solid var(--line);padding-top:10px">きっかけ　${label(p)}「${esc(p.body)}」</div>` : ''; };
+      return `<section class="card"><div class="row between"><h2 style="margin:0">${n + 1}. ${esc(s.name)}</h2><span class="time">${fmt(t.total)}</span></div>
+   ${s.direction ? `<div class="note pub"><b>全体指示</b> <span class="${dcls(s.direction_color)}">${esc(s.direction)}</span></div>` : ''}
+   ${rows.map(r => cue(r) + itemHTML(s, r, edit && !only)).join('') || '<div class="sub">まだ何もありません。</div>'}
+   ${edit && !only ? `<div class="row">${btn('bulk', 'まとめて書く', 'pri', `data-s="${s.id}"`)}${btn('item', '＋セリフ', '', `data-s="${s.id}" data-t="line"`)}${btn('item', '＋動き', '', `data-s="${s.id}" data-t="move"`)}${btn('scene', 'シーン設定', 'link', `data-s="${s.id}"`)}</div>` : ''}</section>`;
+    }).join('');
+    if (edit && !only) h += btn('scene', '＋シーンを追加');
+  } else if (V.tab === 'chars') {
+    h += `<div class="demo sub">役名と演者をまとめて管理します。演者に選んだ人の画面の「自分の出番」に、その役のセリフと動きが出ます。</div>${edit ? btn('char', '＋登場人物を追加', 'pri') : ''}`
+      + (D.chars.map(c => {
+        const all = D.scenes.flatMap(s => s.items).filter(x => x.character_id === c.id);
+        return `<div class="card"><div class="row between"><b>${esc(c.name)}(${esc(perfName(c))})</b><span class="tag">セリフ ${all.filter(x => x.kind === 'line').length}・動き ${all.filter(x => x.kind === 'move').length}</span></div>${c.memo ? `<div class="sub" style="white-space:pre-wrap">${esc(c.memo)}</div>` : ''}${edit ? `<div>${btn('char', '編集', 'link', `data-id="${c.id}"`)}</div>` : ''}</div>`;
+      }).join('') || '<div class="card sub">まだ登場人物がいません。</div>');
+  } else if (V.tab === 'members') {
+    const lead = D.role === 'leader';
+    h += `<div class="card"><div class="sub">招待コード</div><b style="font-size:20px;letter-spacing:.08em;user-select:all">${esc(D.g.invite_code)}</b><div class="row">${btn('copyinv', '招待リンクをコピー')}</div><div class="sub">リンクを開いて登録した人は、この作品に参加できます。</div></div>`
+      + D.members.map(m => {
+        const t = profTags(m.user_id), self = m.user_id === U.id;
+        return `<div class="card"><div class="row between"><b>${esc(nameOf(m.user_id))}${self ? '（あなた）' : ''}</b><span class="tag">${RN[m.role]}</span></div><div class="row">${t.map(x => `<span class="tag">${esc(x)}</span>`).join('') || '<span class="sub">公開しているプロフィールはありません</span>'}</div>${self ? `<div class="sub">他のメンバーにはこう表示されます。${btn('profile', 'プロフィールを編集', 'link')}</div>` : ''}${lead && m.role !== 'leader' ? `<div class="row">${btn('perm', m.role === 'editor' ? '編集権限を外す' : '編集権限を付ける', '', `data-id="${m.user_id}"`)}${btn('kick', '退会させる', 'bad', `data-id="${m.user_id}"`)}</div>` : ''}</div>`;
+      }).join('');
+    if (!lead) h += `<div class="sub">権限の変更はリーダーだけができます。</div>${btn('leave', 'この作品から退会する', 'bad')}`;
+  } else {
+    h += `<div class="card">${D.log.map(l => `<div class="item" style="grid-template-columns:1fr"><div><div class="sub">${new Date(l.created_at).toLocaleString('ja-JP')}　${esc(nameOf(l.user_id))}</div>${esc(l.summary)}</div></div>`).join('') || '<div class="sub">編集すると、ここに「誰が・いつ・何を」が残ります。自分メモとマーカーは記録されません。</div>'}</div>`;
+  }
+  return h;
+}
+function plan() {
+  const p = ME.plan;
+  return `<div>${btn('home', '‹ マイページ', 'link')}</div><h1>プラン（個人単位）</h1>
+ <div class="card"><div class="row between"><b>FREE　0円</b>${p !== 'premium' ? '<span class="tag">利用中</span>' : ''}</div><div>参加できる作品は合計1つ（自分で作った分も含む）<br>プロフィールは性別のみ</div></div>
+ <div class="card"><div class="row between"><b>PREMIUM　980円／月（仮）</b>${p === 'premium' ? '<span class="tag">利用中</span>' : ''}</div><div>参加できる作品が無制限<br>プロフィールの全項目（身長・所属・年齢も）</div></div>
+ <div class="sub">PREMIUMの申し込みは準備中です。</div>`;
+}
+function profile() {
+  const prem = ME.plan === 'premium', p = DET;
+  const f = (k, l, inp, dis) => `<div class="card"><div class="row between"><b>${l}</b><label class="pick"><input type="checkbox" id="pub-${k}" ${p[k + '_public'] ? 'checked' : ''} ${dis ? 'disabled' : ''}>公開</label></div>${inp}${dis ? `<div class="sub">PREMIUMで使えます。${btn('plan', 'プランを見る', 'link')}</div>` : ''}</div>`;
+  const num = (k, l, u2, lo, hi, w) => `<div class="row"><input id="pf-${k}" type="number" inputmode="numeric" min="${lo}" max="${hi}" value="${esc(p[k] ?? '')}" ${prem ? '' : 'disabled'} style="width:${w}" aria-label="${l}">${u2}</div>`;
+  return `<div>${btn('home', '‹ マイページ', 'link')}</div><h1>プロフィール</h1>
+ <div class="card">${input('pf-name', '表示名（台本に出る名前）', ME.display_name, 'maxlength="30" required')}<div class="sub">${esc(U.email || '')}（${prem ? 'PREMIUM' : 'FREE'}）</div></div>
+ <div class="demo sub">「公開」にした項目は、同じ作品に参加しているメンバーに表示されます。公開しない項目は自分だけが見られます。FREEプランで使えるのは性別だけです。</div>
+ ${f('gender', '性別', `<select id="pf-gender" aria-label="性別">${GEN.map(v => `<option value="${v}" ${(p.gender || '') === v ? 'selected' : ''}>${v || '未設定'}</option>`).join('')}</select>`, false)}
+ ${f('height', '身長', num('height', '身長', 'cm', 50, 250, '7em'), !prem)}
+ ${f('affiliation', '所属', `<input id="pf-affiliation" maxlength="40" value="${esc(p.affiliation || '')}" placeholder="劇団名・学校名など" ${prem ? '' : 'disabled'} aria-label="所属">`, !prem)}
+ ${f('age', '年齢', num('age', '年齢', '歳', 0, 120, '6em'), !prem)}
+ ${btn('saveprof', '保存する', 'pri')}
+ <div style="margin-top:12px">${btn('logout', 'ログアウト', 'bad')}</div>`;
+}
+function printView() {
+  const p = V.pr, only = p.scope === 'mine', ck = (k, n) => `<label class="pick"><input type="checkbox" data-p="${k}" ${p[k] ? 'checked' : ''}>${n}</label>`;
+  const body = D.scenes.map((s, n) => {
+    const t = timeline(s.items), rows = only ? t.rows.filter(r => isMine(r.x)) : t.rows; if (only && !rows.length) return '';
+    return `<section><h3><span>${n + 1}. ${esc(s.name)}</span>${p.time ? `<span class="pt">${fmt(t.total)}</span>` : ''}</h3>${p.pub && s.direction ? `<div class="pd"><b>全体指示</b> <span class="${dcls(s.direction_color)}">${esc(s.direction)}</span></div>` : ''}`
+      + rows.map(r => {
+        const x = r.x, mk = p.mark && MK[D.marks[x.id]] ? D.marks[x.id] : '', memo = p.memo && D.memos[x.id], q = only && cueOf(s, r);
+        return (q ? `<div class="pc">きっかけ　${label(q)}「${esc(q.body)}」</div>` : '') + `<div class="pi">${p.time ? `<span class="pt">${fmt(r.start)}</span>` : ''}<div><b>${label(x)}</b>${x.kind === 'line' ? `「<span class="${mk ? 'mk mk-' + mk : ''}">${esc(x.body)}</span>」` : `　<span class="pm">${esc(x.body)}</span>`}${p.pub && x.direction ? `<div class="pd"><b>指示</b> <span class="${dcls(x.direction_color)}">${esc(x.direction)}</span></div>` : ''}${memo ? `<div class="pd">自分メモ　<span class="${dcls(memo.color)}">${esc(memo.body)}</span></div>` : ''}</div></div>`;
+      }).join('') + '</section>';
+  }).join('');
+  return `<div>${btn('pback', '‹ 台本へ', 'link')}</div><h1>印刷</h1>
+ <div class="seg" role="group" aria-label="印刷する範囲">${btn('pscope', '全体の台本', '', `data-v="all" aria-pressed="${!only}"`)}${btn('pscope', '自分の出番', '', `data-v="mine" aria-pressed="${only}"`)}</div>
+ <div class="row">${ck('pub', '指示')}${ck('time', '時刻と尺')}${ck('mark', 'マーカー')}${ck('memo', '自分メモ')}</div>
+ ${btn('doprint', '印刷する', 'pri')}<div class="sub">A4で印刷されます。スマホでは、印刷画面の「共有」からPDFとして保存することもできます。マーカーと自分メモは、自分が印刷したときだけ入ります。</div>
+ <div class="paper${p.time ? '' : ' notime'}"><header><h2>${esc(D.g.name)}</h2><div>${only ? esc(nameOf(U.id)) + 'の出番' : '全体の台本'}・総時間 ${fmt(total())}・${new Date().toLocaleDateString('ja-JP')}</div></header>${body || '<div>印刷する内容がありません。</div>'}</div>`;
+}
+
+/* ---------- 台本を書く画面。縦書き・横書きはここだけで切り替える ---------- */
+function parse(text) {
+  const items = [], bad = []; text.split('\n').forEach((raw, i) => {
+    const t = raw.trim(); if (!t) return; let m;
+    if (/^[＊*]/.test(t)) { const b = t.slice(1).trim(); if (!b) { bad.push(i + 1); return; } m = b.match(/^([^：:]{1,20})[：:]\s*(.+)$/); items.push({ type: 'move', chara: m ? m[1].trim() : '', text: m ? m[2] : b, sec: 3 }); }
+    else if (m = t.match(/^([^「」]{1,20})「(.+)」$/)) items.push({ type: 'line', chara: m[1].trim(), text: m[2], sec: Math.min(3600, Math.max(2, Math.ceil([...m[2]].length / 5))) });
+    else bad.push(i + 1);
+  }); return { items, bad };
+}
+function parseDraft(text) {
+  const scenes = [{ name: '', items: [] }], odd = []; text.split('\n').forEach((raw, i) => {
+    const t = raw.trim(); if (!t) return;
+    if (/^[○〇◯■]/.test(t)) { scenes.push({ name: t.slice(1).trim().slice(0, 40) || '無題の場面', items: [] }); return; }
+    const r = parse(t), items = scenes[scenes.length - 1].items;
+    if (r.items.length) items.push(r.items[0]); else { if (t.includes('「')) odd.push(i + 1); items.push({ type: 'move', chara: '', text: t.replace(/^[＊*]\s*/, '') || t, sec: 3 }); }
+  });
+  return { scenes: scenes.filter(s => s.name || s.items.length), odd };
+}
+function writer() {
+  const v = !!V.vert;
+  return `<div class="row between">${btn('back', '‹ 台本へ', 'link')}<div class="seg" role="group" aria-label="書字方向">${btn('dir', '横書き', '', `data-v="" aria-pressed="${!v}"`)}${btn('dir', '縦書き', '', `data-v="1" aria-pressed="${v}"`)}</div></div>
+ <h1>台本を書く</h1><div class="sub">${esc(D.g.name)}</div>
+ <div class="row" id="chips"></div>
+ <div class="row"><input id="role" placeholder="新しい役名" maxlength="20" aria-label="新しい役名" style="flex:1;min-width:0">${btn('addrole', 'セリフを入れる')}</div>
+ <div class="sub">直前のセリフ（3つ）</div><div id="prev" class="${v ? 'vert' : ''}"></div>
+ <textarea id="wt" class="${v ? 'vert' : ''}" maxlength="200000" aria-label="台本の本文" placeholder="○出会い&#10;放課後の部室。&#10;部長「できた！」&#10;＊部長：布を取る">${esc(D.draft)}</textarea>
+ <div id="count" class="sub"></div>${btn('reflect', '台本に反映する', 'pri')}
+ <details class="sub"><summary>書き方</summary>○で始まる行は場面の見出し<br>役名「セリフ」はセリフ<br>＊役名：内容はその役の動き<br>それ以外の行はト書き<br>下書きは自動で保存され、ほかの端末からも続きを書けます</details>`;
+}
+function recent() {
+  const t = $('wt'); if (!t) return; const head = t.value.slice(0, t.selectionStart), before = head.slice(0, head.lastIndexOf('\n') + 1);
+  const drafted = parseDraft(before).scenes.flatMap(s => s.items).filter(x => x.type === 'line').map(x => { const c = D.chars.find(c => c.name === x.chara); return { kind: 'line', body: x.text, character_id: c?.id, _n: x.chara }; });
+  const all = [...D.scenes.flatMap(s => s.items).filter(x => x.kind === 'line'), ...drafted].slice(-3);
+  const html = all.map(x => `<p><b>${x._n && !x.character_id ? esc(x._n) + '(演者なし)' : label(x)}</b>「${esc(x.body)}」</p>`).join('') || '<p class="sub">まだセリフはありません。</p>', el = $('prev');
+  if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; el.scrollTop = el.scrollHeight; el.scrollLeft = V.vert ? -el.scrollWidth : 0; }
+}
+function status() {
+  if (!$('wt')) return; const { scenes, odd } = parseDraft($('wt').value), all = scenes.flatMap(s => s.items);
+  const names = [...new Set([...roles(), ...all.map(x => x.chara).filter(Boolean)])];
+  $('chips').innerHTML = btn('ins', '○場面', '', 'data-s="1"') + btn('ins', '＊動き', '', 'data-m="1"') + names.map(c => btn('ins', esc(c), '', `data-r="${esc(c)}"`)).join('');
+  recent();
+  $('count').innerHTML = `場面 ${scenes.length}・セリフ ${all.filter(x => x.type === 'line').length}・動き/ト書き ${all.filter(x => x.type === 'move').length}${odd.length ? `<div style="color:var(--bad)">${odd.join('、')}行目はセリフの形になっていないため、ト書きになります。</div>` : ''}`;
+}
+let dt = null;
+function saveDraft() {
+  clearTimeout(dt); const gid = D.g.id, body = D.draft;
+  dt = setTimeout(() => sb.from('drafts').upsert({ user_id: U.id, group_id: gid, body }, { onConflict: 'user_id,group_id' }).then(({ error }) => { if (error) toast(errMsg(error)); }), 800);
+}
+let bm = {};
+function preview() {
+  const { items, bad } = parse($('bt').value), names = [...new Set(items.map(x => x.chara).filter(Boolean))];
+  $('bp').innerHTML = `<div>${items.length}件を追加（尺は仮で合計 ${fmt(items.reduce((n, x) => n + x.sec, 0))}）</div>${bad.length ? `<div style="color:var(--bad)">${bad.join('、')}行目が読み取れません。役名「セリフ」か ＊役名：動き の形にしてください。</div>` : ''}`
+    + names.map(c => { const w = bm[c] ?? known(c); return `<label>${esc(c)} の演者<select data-r="${esc(c)}"><option value="">演者なし</option>${memberOpts(w)}</select></label>`; }).join('');
+}
+
+/* ---------- 下から出る入力画面 ---------- */
+let submit = null;
+function open(title, body, okLabel, fn, extra = '') {
+  submit = fn;
+  $('sheet').innerHTML = `<h2 style="margin:0">${title}</h2>${body}<div class="row between"><div class="row">${okLabel ? `<button class="pri" type="submit">${okLabel}</button>` : ''}${btn('close', okLabel ? 'やめる' : '閉じる')}</div>${extra}</div>`;
+  $('ov').hidden = false;
+}
+const close = () => { $('ov').hidden = true; submit = null; };
+const full = () => { if (ME.plan !== 'premium' && GROUPS.length >= 1) { toast('無料プランで参加できる作品は合計1つです。'); return true; } return false; };
+function confirmTwice(el) { if (el.dataset.sure) return true; el.dataset.sure = 1; el.textContent = 'もう一度押すと実行'; return false; }
+async function openGroup(gid) {
+  if (!await loadGroup(gid)) { toast('この作品は開けません。'); await loadGroups(); V.view = 'home'; return; }
+  V.gid = gid; subscribe(gid);
+}
+async function reload() { if (D) await loadGroup(D.g.id); }
+
+/* ---------- 操作 ---------- */
+const A = {
+  authmode(d) { V.auth = d.v; V.sent = ''; },
+  home() { V.view = 'home'; if (ch) { sb.removeChannel(ch); ch = null; } D = null; run(async () => { await loadGroups(); render(); }); },
+  plan() { V.view = 'plan'; scrollTo(0, 0); }, profile() { V.view = 'profile'; scrollTo(0, 0); },
+  open(d) { run(async () => { await openGroup(d.id); if (D) { V.view = 'work'; V.tab = 'script'; scrollTo(0, 0); } render(); }); return 'keep'; },
+  tab(d) { V.tab = d.id; scrollTo(0, 0); },
+  close,
+  logout() { run(async () => { if (ch) { sb.removeChannel(ch); ch = null; } ok(await sb.auth.signOut()); }); return 'keep'; },
+  newg() {
+    if (full()) return 'keep';
+    open('作品を作る', input('n', '作品名', '', 'required maxlength="40"') + input('d', '概要', '', 'maxlength="80"'), '作る', async () => {
+      if (!val('n')) return false;
+      const gid = ok(await sb.rpc('create_group', { p_name: val('n'), p_description: val('d') }));
+      await loadGroups(); await openGroup(gid); V.view = 'write'; V.tab = 'script';
+    }); return 'keep';
+  },
+  join(d) {
+    if (full()) { pendingJoin = null; return 'keep'; }
+    open('招待コードで参加', input('c', '招待コード', d?.code || '', 'required autocapitalize="characters" autocomplete="off"'), '参加する', async () => {
+      if (!val('c')) return false;
+      const gid = ok(await sb.rpc('join_group', { p_code: val('c') })); pendingJoin = null;
+      await loadGroups(); await openGroup(gid); V.view = 'work'; V.tab = 'script';
+    }); return 'keep';
+  },
+  copyinv() {
+    const link = APP_URL + '?join=' + encodeURIComponent(D.g.invite_code), text = `「${D.g.name}」の台本に招待します。\n${link}`;
+    const fallback = () => open('招待リンク', `<div class="sub">長押しでコピーして、LINEなどで送ってください。</div><textarea readonly id="il">${esc(text)}</textarea>`, null, null);
+    try { navigator.clipboard.writeText(text).then(() => toast('招待リンクをコピーしました。LINEなどに貼り付けて送ってください。'), fallback); } catch (e) { fallback(); }
+    return 'keep';
+  },
+  memo(d) {
+    const id = d.id, cur = D.memos[id];
+    open('自分だけのメモ', `<div class="sub">表示されるのは自分の画面だけです。リーダーにも見えません。</div>` + area('m', '内容（空にすると削除）', cur?.body || '', 'maxlength="2000"') + pick('mc', cur?.color, 'メモの文字色'), '保存', async () => {
+      if (val('m')) ok(await sb.from('private_memos').upsert({ user_id: U.id, item_id: id, group_id: D.g.id, body: val('m'), color: picked('mc') }, { onConflict: 'user_id,item_id' }));
+      else if (cur) ok(await sb.from('private_memos').delete().eq('item_id', id).eq('user_id', U.id));
+      await reload();
+    }); return 'keep';
+  },
+  mark(d) {
+    const cur = D.marks[d.id];
+    open('マーカー', `<div class="sub">マーカーは自分の画面と、自分が印刷したときだけに表示されます。</div><div class="row">${Object.entries(MK).map(([k, n]) => btn('setmark', `<span class="mk mk-${k}">${n}</span>`, '', `data-id="${d.id}" data-c="${k}" aria-pressed="${cur === k}"`)).join('')}${cur ? btn('setmark', '消す', 'bad', `data-id="${d.id}" data-c=""`) : ''}</div>`, null, null);
+    return 'keep';
+  },
+  setmark(d) {
+    close(); run(async () => {
+      if (d.c) ok(await sb.from('markers').upsert({ user_id: U.id, item_id: d.id, group_id: D.g.id, color: d.c }, { onConflict: 'user_id,item_id' }));
+      else ok(await sb.from('markers').delete().eq('item_id', d.id).eq('user_id', U.id));
+      await reload(); render();
+    }); return 'keep';
+  },
+  bulk(d) {
+    if (!canEdit()) return 'keep'; const s = D.scenes.find(s => s.id === d.s), dk = 'butai-bulk:' + s.id; bm = {};
+    open('まとめて書く：' + esc(s.name), `<div class="sub">1行に1つ。セリフは <b>役名「セリフ」</b>、動きは <b>＊役名：内容</b>。下のボタンで形を入力できます。</div><div class="row">${roles().map(c => btn('ins', esc(c), '', `data-r="${esc(c)}"`)).join('')}${btn('ins', '＊動き', '', 'data-m="1"')}</div><label>台本<textarea id="bt" style="min-height:180px" placeholder="部長「できた！」&#10;＊部長：布を取る">${esc(local.get(dk))}</textarea></label><div id="bp" style="display:flex;flex-direction:column;gap:8px"></div>`, 'まとめて追加', async () => {
+      const { items, bad } = parse($('bt').value); if (bad.length || !items.length) { toast(bad.length ? '読み取れない行を直してください。' : '台本を入力してください。'); return false; }
+      const names = [...new Set(items.map(x => x.chara).filter(Boolean))], perf = Object.fromEntries(names.map(n => [n, bm[n] ?? known(n)]));
+      for (const n of names) await ensureChar(n, perf[n]);
+      const base = nextPos(s.items);
+      ok(await sb.from('script_items').insert(items.map((x, i) => ({ group_id: D.g.id, scene_id: s.id, kind: x.type, character_id: x.chara ? D.chars.find(c => c.name === x.chara).id : null, body: x.text, seconds: x.sec, position: base + i }))));
+      local.set(dk, ''); await log(`${s.name}：${items.length}件をまとめて追加`); await reload();
+    });
+    $('bt').addEventListener('input', () => { local.set(dk, $('bt').value); preview(); }); preview(); return 'keep';
+  },
+  write() { if (!canEdit()) return 'keep'; V.view = 'write'; scrollTo(0, 0); },
+  back() { V.view = 'work'; V.tab = 'script'; },
+  dir(d) { V.vert = !!d.v; savePrefs(); $('wt').classList.toggle('vert', V.vert); $('prev').classList.toggle('vert', V.vert); $('prev').dataset.h = ''; recent(); document.querySelectorAll('[data-a=dir]').forEach(b => b.setAttribute('aria-pressed', !!b.dataset.v === V.vert)); return 'keep'; },
+  addrole() {
+    const c = val('role').replace(/[「」]/g, ''); if (!c) { toast('役名を入力してください。'); return 'keep'; } if (badName(c)) { toast('この役名は使えません。'); return 'keep'; }
+    $('role').value = ''; A.ins({ r: c }); if (!D.chars.some(x => x.name === c)) run(async () => { await ensureChar(c); status(); });
+    return 'keep';
+  },
+  reflect() {
+    const { scenes } = parseDraft($('wt').value), all = scenes.flatMap(s => s.items); if (!scenes.length) { toast('本文を書いてから反映してください。'); return 'keep'; } bm = {};
+    const names = [...new Set(all.map(x => x.chara).filter(Boolean))];
+    open('台本に反映する', `<div>場面${scenes.length}件、項目${all.length}件を作品の末尾に追加します。反映後の直しは各項目の「編集」で行います。</div>` + names.map(c => `<label>${esc(c)} の演者<select data-r="${esc(c)}"><option value="">演者なし</option>${memberOpts(known(c))}</select></label>`).join(''), '反映する', async () => {
+      if (!canEdit()) return;
+      for (const n of names) await ensureChar(n, bm[n] ?? known(n));
+      let pos = nextPos(D.scenes), count = D.scenes.length;
+      const only = D.scenes.length === 1 ? D.scenes[0] : null;
+      if (only && !only.items.length && !only.direction) { ok(await sb.from('scenes').delete().eq('id', only.id)); pos = 1; count = 0; }
+      for (const [i, s] of scenes.entries()) {
+        const sc = ok(await sb.from('scenes').insert({ group_id: D.g.id, name: s.name || `第${count + i + 1}場`, position: pos + i }).select().single());
+        if (s.items.length) ok(await sb.from('script_items').insert(s.items.map((x, j) => ({ group_id: D.g.id, scene_id: sc.id, kind: x.type, character_id: x.chara ? D.chars.find(c => c.name === x.chara).id : null, body: x.text, seconds: x.sec, position: j + 1 }))));
+      }
+      clearTimeout(dt); ok(await sb.from('drafts').delete().eq('group_id', D.g.id).eq('user_id', U.id)); D.draft = '';
+      await log(`書いた台本を反映（場面${scenes.length}件・項目${all.length}件）`); V.view = 'work'; V.tab = 'script'; await reload();
+    }); return 'keep';
+  },
+  ins(d) {
+    const t = V.view === 'write' && $('ov').hidden ? $('wt') : $('bt'), a = t.selectionStart, v = t.value, eol = v.indexOf('\n', a), p = eol < 0 ? v.length : eol, line = v.slice(v.lastIndexOf('\n', a - 1) + 1, p);
+    const pre = line.trim() ? '\n' : '', add = d.s ? '○' : d.m ? '＊' : d.r + '「」'; t.value = v.slice(0, p) + pre + add + v.slice(p); const c = p + pre.length + add.length - (d.r ? 1 : 0); t.focus(); t.setSelectionRange(c, c); t.dispatchEvent(new Event('input', { bubbles: true })); return 'keep';
+  },
+  char(d) {
+    if (!canEdit()) return 'keep'; const c = D.chars.find(c => c.id === d.id), used = c && D.scenes.some(s => s.items.some(x => x.character_id === c.id));
+    open(c ? '登場人物を編集' : '登場人物を追加', input('cn', '役名', c?.name || '', 'required maxlength="20"') + `<label>演者<select id="cw"><option value="">演者なし</option>${memberOpts(c?.performer_id)}</select></label>` + area('cm', 'メモ（年齢・性格・口調など。全員に表示）', c?.memo || '', 'maxlength="1000"') + (c ? `<div class="sub">役名を変えると、台本の表記も変わります。演者を変えると、この役のセリフと動きはすべて新しい演者の出番になります。${used ? '台本で使っている役は削除できません。' : ''}</div>` : ''), '保存', async () => {
+      const n = val('cn'), w = val('cw') || null;
+      if (badName(n)) { toast('役名に「」や：は使えません。先頭の○と＊も使えません。'); return false; }
+      if (D.chars.some(o => o !== c && o.name === n)) { toast('同じ役名があります。'); return false; }
+      if (!c) { ok(await sb.from('characters').insert({ group_id: D.g.id, name: n, performer_id: w, memo: val('cm') })); await log(`登場人物「${n}」を追加`); }
+      else {
+        ok(await sb.from('characters').update({ name: n, performer_id: w, memo: val('cm') }).eq('id', c.id));
+        if (c.name !== n && D.draft) { const q = c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); D.draft = D.draft.replace(new RegExp('^([ \\t　]*)' + q + '(?=「)', 'gm'), (m, a) => a + n).replace(new RegExp('^([ \\t　]*[＊*][ \\t　]*)' + q + '(?=[ \\t　]*[：:])', 'gm'), (m, a) => a + n); saveDraft(); }
+        await log(c.name !== n ? `役名「${c.name}」を「${n}」に変更` : `登場人物「${n}」を編集`);
+      }
+      await reload();
+    }, c && !used ? btn('delchar', '削除', 'bad', `data-id="${c.id}"`) : ''); return 'keep';
+  },
+  delchar(d) { const c = D.chars.find(c => c.id === d.id); close(); run(async () => { ok(await sb.from('characters').delete().eq('id', c.id)); await log(`登場人物「${c.name}」を削除`); await reload(); render(); }); return 'keep'; },
+  scene(d) {
+    if (!canEdit()) return 'keep'; const s = D.scenes.find(s => s.id === d.s);
+    open(s ? 'シーン設定' : 'シーンを追加', input('n', 'シーン名', s?.name || '', 'required maxlength="40"') + area('p', 'シーン全体への指示（全員に表示）', s?.direction || '', 'maxlength="2000"') + pick('pc', s?.direction_color), '保存', async () => {
+      if (!val('n')) return false; const v = { name: val('n'), direction: val('p'), direction_color: picked('pc') };
+      if (s) { ok(await sb.from('scenes').update(v).eq('id', s.id)); await log('シーン「' + v.name + '」を編集'); }
+      else { ok(await sb.from('scenes').insert({ ...v, group_id: D.g.id, position: nextPos(D.scenes) })); await log('シーン「' + v.name + '」を追加'); }
+      await reload();
+    }, s && D.scenes.length > 1 ? btn('delscene', '削除', 'bad', `data-s="${s.id}"`) : ''); return 'keep';
+  },
+  delscene(d) { const s = D.scenes.find(s => s.id === d.s); close(); run(async () => { ok(await sb.from('scenes').delete().eq('id', s.id)); await log('シーン「' + s.name + '」を削除'); await reload(); render(); }); return 'keep'; },
+  item(d) {
+    if (!canEdit()) return 'keep'; const s = D.scenes.find(s => s.id === d.s), x = s.items.find(x => x.id === d.id), type = x?.kind || d.t, n = type === 'line' ? 'セリフ' : '動き', c0 = x && charOf(x);
+    open(n + (x ? 'を編集' : 'を追加'), input('ch', '役名', c0?.name || '', 'maxlength="20" list="rl"') + `<datalist id="rl">${roles().map(n => `<option value="${esc(n)}">`).join('')}</datalist><div class="sub" id="chw">演者：${esc(c0 ? perfName(c0) : '演者なし')}（演者は「登場人物」で変えられます）</div>`
+      + area('tx', type === 'line' ? 'セリフ本文' : '動き・立ち位置', x?.body || '', 'maxlength="2000"') + input('sec', '尺（秒）', x?.seconds ?? 5, 'type="number" min="0" max="3600" inputmode="numeric" required')
+      + `<label style="flex-direction:row;align-items:center"><input type="checkbox" id="sim" ${x?.simultaneous ? 'checked' : ''}> 直前の項目と同時に始める</label>` + area('p', 'この箇所の指示（全員に表示）', x?.direction || '', 'maxlength="2000"') + pick('pc', x?.direction_color), '保存', async () => {
+        if (!val('tx')) { toast('本文を入力してください。'); return false; } const cn = val('ch'); if (cn && badName(cn)) { toast('役名に「」や：は使えません。'); return false; }
+        const v = { kind: type, character_id: cn ? await ensureChar(cn) : null, body: val('tx'), seconds: clampSec(val('sec')), simultaneous: $('sim').checked, direction: val('p'), direction_color: picked('pc') };
+        if (x) ok(await sb.from('script_items').update(v).eq('id', x.id)); else ok(await sb.from('script_items').insert({ ...v, group_id: D.g.id, scene_id: s.id, position: nextPos(s.items) }));
+        await log(`${s.name}：${n}「${v.body.slice(0, 20)}」を${x ? '編集' : '追加'}`); await reload();
+      }, x ? btn('delitem', '削除', 'bad', `data-s="${s.id}" data-id="${x.id}"`) : ''); return 'keep';
+  },
+  delitem(d) { const s = D.scenes.find(s => s.id === d.s), x = s.items.find(x => x.id === d.id); close(); run(async () => { ok(await sb.from('script_items').delete().eq('id', x.id)); await log(`${s.name}：「${x.body.slice(0, 20)}」を削除`); await reload(); render(); }); return 'keep'; },
+  up(d) { shift(d, -1); return 'keep'; }, down(d) { shift(d, 1); return 'keep'; },
+  perm(d) { const m = D.members.find(m => m.user_id === d.id), role = m.role === 'editor' ? 'member' : 'editor'; run(async () => { ok(await sb.from('group_members').update({ role }).eq('group_id', D.g.id).eq('user_id', d.id)); await log(nameOf(d.id) + 'を「' + RN[role] + '」に変更'); await reload(); render(); }); return 'keep'; },
+  kick(d) { run(async () => { const n = nameOf(d.id); ok(await sb.from('group_members').delete().eq('group_id', D.g.id).eq('user_id', d.id)); await log(n + 'を退会させました'); await reload(); render(); }); return 'keep'; },
+  leave() { run(async () => { await log('退会しました'); ok(await sb.from('group_members').delete().eq('group_id', D.g.id).eq('user_id', U.id)); if (ch) { sb.removeChannel(ch); ch = null; } D = null; await loadGroups(); V.view = 'home'; render(); }); return 'keep'; },
+  saveprof() {
+    run(async () => {
+      const name = val('pf-name'); if (!name) { toast('表示名を入力してください。'); return; }
+      const prem = ME.plan === 'premium', num = (id, lo, hi) => { const v = val(id); if (v === '') return null; const n = Math.round(+v); return Number.isFinite(n) && n >= lo && n <= hi ? n : NaN; };
+      const row = { user_id: U.id, gender: GEN.includes(val('pf-gender')) && val('pf-gender') ? val('pf-gender') : null, gender_public: $('pub-gender').checked };
+      if (prem) {
+        const h = num('pf-height', 50, 250), a = num('pf-age', 0, 120);
+        if (Number.isNaN(h) || Number.isNaN(a)) { toast(Number.isNaN(h) ? '身長は50〜250の数字で入力してください。' : '年齢は0〜120の数字で入力してください。'); return; }
+        Object.assign(row, { height: h, age: a, affiliation: val('pf-affiliation').slice(0, 40) || null, height_public: $('pub-height').checked, affiliation_public: $('pub-affiliation').checked, age_public: $('pub-age').checked });
+      }
+      if (name !== ME.display_name) ok(await sb.from('profiles').update({ display_name: name }).eq('id', U.id));
+      ok(await sb.from('profile_details').upsert(row, { onConflict: 'user_id' }));
+      await loadMe(); render(); toast('プロフィールを保存しました。');
+    }); return 'keep';
+  },
+  print() { V.pr.scope = V.tab === 'mine' ? 'mine' : 'all'; V.view = 'print'; scrollTo(0, 0); },
+  pback() { V.view = 'work'; V.tab = V.pr.scope === 'mine' ? 'mine' : 'script'; },
+  pscope(d) { V.pr.scope = d.v; savePrefs(); },
+  doprint() { window.print(); return 'keep'; }
+};
+function shift(d, n) {
+  if (!canEdit()) return; const a = D.scenes.find(s => s.id === d.s).items, i = a.findIndex(x => x.id === d.id), j = i + n; if (j < 0 || j >= a.length) return;
+  run(async () => {
+    if (new Set(a.map(x => x.position)).size !== a.length) { await Promise.all(a.map((x, k) => sb.from('script_items').update({ position: k + 1 }).eq('id', x.id).then(ok))); a.forEach((x, k) => x.position = k + 1); }
+    const pi = a[i].position, pj = a[j].position;
+    ok(await sb.from('script_items').update({ position: pj }).eq('id', a[i].id)); ok(await sb.from('script_items').update({ position: pi }).eq('id', a[j].id));
+    await log('順番を変更'); await reload(); render();
+  });
+}
+
+/* ---------- 表示 ---------- */
+function render() {
+  if (V.view !== 'auth' && V.view !== 'newpw' && V.view !== 'loading' && !U) V.view = 'auth';
+  if (['work', 'print', 'write'].includes(V.view) && !D) V.view = 'home';
+  if (V.view === 'write' && !canEdit()) V.view = 'work';
+  const views = { loading: () => '<div class="sub">読み込み中…</div>', auth: authView, newpw: newpwView, home, work, write: writer, plan, profile, print: printView };
+  $('app').innerHTML = views[V.view]();
+  if (V.view === 'write') { const t = $('wt'); t.setSelectionRange(t.value.length, t.value.length); status(); }
+  document.body.classList.toggle('mine', V.view === 'work' && V.tab === 'mine');
+  const t = $('tabs'); t.hidden = V.view !== 'work';
+  t.innerHTML = [['script', '全体の台本'], ['mine', '自分の出番'], ['chars', '登場人物'], ['members', 'メンバー'], ['log', '履歴']].map(([k, n]) => btn('tab', n, '', `data-id="${k}" aria-current="${V.tab === k}"`)).join('');
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a; if (!A[a]) return;
+  if (['kick', 'leave', 'delitem', 'delscene', 'delchar'].includes(a) && !confirmTwice(el)) return;
+  if (A[a](el.dataset, el) !== 'keep') render();
+});
+$('sheet').addEventListener('submit', async e => {
+  e.preventDefault(); if (!submit) return; const b = $('sheet').querySelector('button[type=submit]'); if (b) b.disabled = true;
+  try { const r = await submit(); if (r !== false) { close(); render(); } } catch (err) { console.error(err); toast(errMsg(err)); }
+  finally { if (b) b.disabled = false; }
+});
+$('app').addEventListener('submit', e => {
+  e.preventDefault(); const b = e.target.querySelector('button[type=submit]'); if (b) b.disabled = true;
+  run(async () => {
+    if (e.target.id === 'af') {
+      const em = val('ae'), pw = $('ap')?.value || '';
+      if (V.auth === 'forgot') { ok(await sb.auth.resetPasswordForEmail(em, { redirectTo: APP_URL })); toast('再設定用のメールを送りました。メールのリンクを開いてください。'); }
+      else if (V.auth === 'up') {
+        const back = APP_URL + (pendingJoin ? '?join=' + encodeURIComponent(pendingJoin) : '');
+        const d = ok(await sb.auth.signUp({ email: em, password: pw, options: { data: { display_name: val('an') }, emailRedirectTo: back } }));
+        if (!d.session) { V.sent = em; render(); }
+      } else ok(await sb.auth.signInWithPassword({ email: em, password: pw }));
+    }
+    if (e.target.id === 'npf') { ok(await sb.auth.updateUser({ password: $('np').value })); toast('パスワードを変更しました。'); history.replaceState(null, '', APP_URL); V.view = 'loading'; await afterAuth(); }
+  }).finally(() => { if (b) b.disabled = false; });
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'ch' && $('chw')) { const c = D.chars.find(c => c.name === e.target.value.trim()); $('chw').textContent = `演者：${c ? perfName(c) : '演者なし'}（演者は「登場人物」で変えられます）`; }
+  if (e.target.id === 'wt') { D.draft = e.target.value; saveDraft(); status(); }
+});
+$('app').addEventListener('keydown', e => { if (e.target.id === 'role' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A.addrole(); } });
+['selectionchange', 'keyup', 'click'].forEach(n => document.addEventListener(n, () => { if (V.view === 'write' && $('wt')) recent(); }));
+document.addEventListener('change', e => {
+  if (e.target.dataset.p) { V.pr[e.target.dataset.p] = e.target.checked; savePrefs(); render(); return; }
+  if (e.target.dataset.r !== undefined) bm[e.target.dataset.r] = e.target.value;
+});
+
+/* ---------- 起動とログイン状態 ---------- */
+let authKey = '∅';
+async function afterAuth() {
+  if (V.view === 'newpw') { render(); return; }
+  if (!U) { if (ch) { sb.removeChannel(ch); ch = null; } D = null; GROUPS = []; ME = null; V.view = 'auth'; render(); return; }
+  V.view = 'loading'; render();
+  try { await loadMe(); await loadGroups(); } catch (e) { toast(errMsg(e)); }
+  V.view = 'home'; V.sent = ''; render();
+  if (pendingJoin) { history.replaceState(null, '', APP_URL); A.join({ code: pendingJoin }); }
+}
+function boot() {
+  if (!sb) { $('app').innerHTML = '<h1 class="brand">台本稽古ノート</h1><div class="card">アプリを読み込めませんでした。通信の良い所で、ページを開き直してください。</div>'; return; }
+  render();
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY') { U = session?.user || U; authKey = U?.id || ''; V.view = 'newpw'; render(); return; }
+    const k = session?.user?.id || ''; if (k === authKey) { U = session?.user || null; return; }
+    authKey = k; U = session?.user || null; setTimeout(afterAuth, 0);
+  });
+}
+boot();
+</script>
+</body>
+</html>
