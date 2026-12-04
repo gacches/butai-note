@@ -84,6 +84,8 @@ html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important
 #il{min-height:96px}
 
 a{color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.stats b{font:700 20px/1.3 var(--body);font-variant-numeric:tabular-nums}
+.demo.sample{border-style:solid;background:var(--card)}
 .policy{display:flex;flex-direction:column;gap:10px;line-height:1.8}
 .policy h1{font:800 21px/1.5 var(--disp)}.policy h2{font:700 17px/1.5 var(--disp);margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .policy p,.policy ol,.policy ul{margin:0}.policy li{margin:2px 0}
@@ -123,7 +125,7 @@ try { const p = JSON.parse(localStorage.getItem(PK)); if (p) { V.vert = !!p.vert
 const savePrefs = () => { try { localStorage.setItem(PK, JSON.stringify({ vert: V.vert, pr: V.pr })); } catch (e) { } };
 const local = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { } } };
 
-let U = null, ME = null, DET = {}, GROUPS = [], D = null, ch = null;
+let U = null, ME = null, DET = {}, GROUPS = [], D = null, ch = null, ADMIN = null;
 let pendingJoin = new URLSearchParams(location.search).get('join');
 if (/type=recovery/.test(location.hash)) V.view = 'newpw';
 
@@ -156,7 +158,10 @@ const log = async t => { if (D) await sb.from('edit_histories').insert({ group_i
 async function loadMe() {
   ME = ok(await sb.from('profiles').select('id,display_name,plan').eq('id', U.id).maybeSingle()) || { id: U.id, display_name: '', plan: 'free' };
   DET = ok(await sb.from('profile_details').select('*').eq('user_id', U.id).maybeSingle()) || {};
+  await loadStats();
 }
+/* 運営者にだけ数字が返る。ほかの人には何も返らない */
+async function loadStats() { try { const { data, error } = await sb.rpc('admin_stats'); ADMIN = !error && data ? data : null; } catch (e) { ADMIN = null; } }
 async function loadGroups() {
   const rows = ok(await sb.from('group_members').select('role,groups(id,name,description,invite_code)').eq('user_id', U.id));
   GROUPS = rows.filter(r => r.groups).map(r => ({ ...r.groups, role: r.role })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
@@ -193,7 +198,7 @@ let rt = null;
 function refresh() {
   clearTimeout(rt);
   rt = setTimeout(async () => {
-    if (!D) return;
+    if (!D || V.demo) return;
     try {
       if (!await loadGroup(D.g.id)) { if (ch) { sb.removeChannel(ch); ch = null; } toast('この作品から外れました。'); V.view = 'home'; await loadGroups(); render(); return; }
     } catch (e) { console.warn('refresh failed', e); return; }
@@ -219,7 +224,8 @@ const charOf = x => D.chars.find(c => c.id === x.character_id);
 const perfName = c => c && c.performer_id && D.members.some(m => m.user_id === c.performer_id) ? nameOf(c.performer_id) : '演者なし';
 /* 表記は「役名(アカウント名)」に統一 */
 const label = x => { const c = charOf(x); return c ? esc(c.name) + '(' + esc(perfName(c)) + ')' : x.kind === 'move' ? 'ト書き' : '役名なし'; };
-const isMine = x => charOf(x)?.performer_id === U.id;
+const myId = () => V.demo ? 'demo-me' : U?.id;
+const isMine = x => charOf(x)?.performer_id === myId();
 const canEdit = () => D && (D.role === 'leader' || D.role === 'editor');
 const roles = () => D.chars.map(c => c.name);
 const known = n => { const c = D.chars.find(c => c.name === n); return c && c.performer_id && D.members.some(m => m.user_id === c.performer_id) ? c.performer_id : ''; };
@@ -264,22 +270,24 @@ function authView() {
  ${up ? '<div class="sub">登録すると、<a href="#privacy">プライバシーポリシー</a>に同意したものとみなします。</div>' : ''}
  <button class="pri" type="submit">${fg ? 'リンクを送る' : up ? '登録する' : 'ログイン'}</button></form>
  <div>${fg ? btn('authmode', '‹ ログインに戻る', 'link', 'data-v="in"') : btn('authmode', 'パスワードを忘れた', 'link', 'data-v="forgot"')}</div>
+ <div class="card"><b>どんなアプリ？</b><div class="sub">登録しなくても、台本入りのサンプルを見られます。</div><div>${btn('sample', 'サンプルを見る')}</div></div>
  <div class="sub"><a href="#privacy">プライバシーポリシー</a></div>`;
 }
 const newpwView = () => `<h1 class="brand">セリフリ</h1><form id="npf" class="card"><b>新しいパスワード</b>${input('np', 'パスワード（6文字以上）', '', 'type="password" required minlength="6" autocomplete="new-password"')}<button class="pri" type="submit">変更する</button></form>`;
 function home() {
   const free = ME.plan !== 'premium';
   return `<div class="row between"><h1>セリフリ</h1>${btn('profile', esc(ME.display_name || 'プロフィール') + ' ›', 'link')}</div>
+ ${ADMIN ? `<div class="card"><div class="row between"><b>運営者だけに表示</b>${btn('stats', '更新', 'link')}</div><div class="stats">${[['登録者', ADMIN.users + '人'], ['今週の新規', '+' + ADMIN.new7 + '人'], ['PREMIUM', ADMIN.premium + '人'], ['作品', ADMIN.groups + '件']].map(([k, v]) => `<div><div class="sub">${k}</div><b>${v}</b></div>`).join('')}</div></div>` : ''}
  <div class="row between"><h2>参加中の作品</h2><span class="tag">${free ? 'FREE ' + GROUPS.length + ' / 1' : 'PREMIUM'}</span></div>
- ${GROUPS.map(g => `<div class="card"><div class="row between"><b>${esc(g.name)}</b><span class="tag">${RN[g.role]}</span></div>${g.description ? `<div class="sub">${esc(g.description)}</div>` : ''}${btn('open', '台本を開く', 'pri', `data-id="${g.id}"`)}</div>`).join('') || '<div class="card"><b>まだ作品がありません</b><div class="sub">作品を作るか、仲間から届いた招待コードで参加してください。</div></div>'}
- <div class="row">${btn('newg', '作品を作る')}${btn('join', '招待コードで参加')}${btn('profile', 'プロフィール')}${btn('plan', 'プラン')}</div>`;
+ ${GROUPS.map(g => `<div class="card"><div class="row between"><b>${esc(g.name)}</b><span class="tag">${RN[g.role]}</span></div>${g.description ? `<div class="sub">${esc(g.description)}</div>` : ''}${btn('open', '台本を開く', 'pri', `data-id="${g.id}"`)}</div>`).join('') || `<div class="card"><b>まだ作品がありません</b><div class="sub">作品を作るか、仲間から届いた招待コードで参加してください。どんなアプリか知りたいときは、台本入りのサンプルを見られます。</div><div>${btn('sample', 'サンプルを見る', 'pri')}</div></div>`}
+ <div class="row">${btn('newg', '作品を作る')}${btn('join', '招待コードで参加')}${GROUPS.length ? btn('sample', 'サンプルを見る') : ''}${btn('profile', 'プロフィール')}${btn('plan', 'プラン')}</div>`;
 }
 function work() {
   const edit = canEdit();
-  let h = `<div>${btn('home', '‹ マイページ', 'link')}</div><h1>${esc(D.g.name)}</h1><div class="row between"><div class="row"><span class="tag">${esc(nameOf(U.id))}：${RN[D.role]}</span><span class="tag">総時間 ${fmt(total())}</span></div>${V.tab === 'script' || V.tab === 'mine' ? btn('print', '印刷') : ''}</div>`;
+  let h = `<div>${btn('home', V.demo && !U ? '‹ ログイン画面へ' : '‹ マイページ', 'link')}</div>${V.demo ? `<div class="demo sample"><b>サンプル（見るだけ）</b>　自分の作品を作ると、ここで台本を書いたり編集したりできます。自分メモとマーカーは試せますが、保存はされません。<div>${btn('home', 'サンプルを閉じる', 'link')}</div></div>` : ''}<h1>${esc(D.g.name)}</h1><div class="row between"><div class="row"><span class="tag">${esc(nameOf(myId()))}：${RN[D.role]}</span><span class="tag">総時間 ${fmt(total())}</span></div>${V.tab === 'script' || V.tab === 'mine' ? btn('print', '印刷') : ''}</div>`;
   if (V.tab === 'script' || V.tab === 'mine') {
     const only = V.tab === 'mine', count = D.scenes.reduce((c, s) => c + s.items.filter(isMine).length, 0);
-    h += `<div class="demo">${only ? `<b>${esc(nameOf(U.id))}の出番だけ</b>を表示中（${count}件）。「きっかけ」は直前の相手のセリフです。` : '<b>作品全体</b>を最初から順に表示中。全員分のセリフと動きが並びます。'}</div>`;
+    h += `<div class="demo">${only ? `<b>${esc(nameOf(myId()))}の出番だけ</b>を表示中（${count}件）。「きっかけ」は直前の相手のセリフです。` : '<b>作品全体</b>を最初から順に表示中。全員分のセリフと動きが並びます。'}</div>`;
     if (only && !count) h += '<div class="card">自分の出番がありません。演者は「登場人物」で決まります。</div>';
     if (edit && !only) h += btn('write', '台本を書く（縦書き・横書き）', 'pri');
     h += D.scenes.map((s, n) => {
@@ -300,12 +308,12 @@ function work() {
       }).join('') || '<div class="card sub">まだ登場人物がいません。</div>');
   } else if (V.tab === 'members') {
     const lead = D.role === 'leader';
-    h += `<div class="card"><div class="sub">招待コード</div><b style="font-size:20px;letter-spacing:.08em;user-select:all">${esc(D.g.invite_code)}</b><div class="row">${btn('copyinv', '招待リンクをコピー')}</div><div class="sub">リンクを開いて登録した人は、この作品に参加できます。</div></div>`
-      + D.members.map(m => {
-        const t = profTags(m.user_id), self = m.user_id === U.id;
-        return `<div class="card"><div class="row between"><b>${esc(nameOf(m.user_id))}${self ? '（あなた）' : ''}</b><span class="tag">${RN[m.role]}</span></div><div class="row">${t.map(x => `<span class="tag">${esc(x)}</span>`).join('') || '<span class="sub">公開しているプロフィールはありません</span>'}</div>${self ? `<div class="sub">他のメンバーにはこう表示されます。${btn('profile', 'プロフィールを編集', 'link')}</div>` : ''}${lead && m.role !== 'leader' ? `<div class="row">${btn('perm', m.role === 'editor' ? '編集権限を外す' : '編集権限を付ける', '', `data-id="${m.user_id}"`)}${btn('kick', '退会させる', 'bad', `data-id="${m.user_id}"`)}</div>` : ''}</div>`;
+    if (!V.demo) h += `<div class="card"><div class="sub">招待コード</div><b style="font-size:20px;letter-spacing:.08em;user-select:all">${esc(D.g.invite_code)}</b><div class="row">${btn('copyinv', '招待リンクをコピー')}</div><div class="sub">リンクを開いて登録した人は、この作品に参加できます。</div></div>`;
+    h += D.members.map(m => {
+        const t = profTags(m.user_id), self = m.user_id === myId();
+        return `<div class="card"><div class="row between"><b>${esc(nameOf(m.user_id))}${self && nameOf(m.user_id) !== 'あなた' ? '（あなた）' : ''}</b><span class="tag">${RN[m.role]}</span></div><div class="row">${t.map(x => `<span class="tag">${esc(x)}</span>`).join('') || '<span class="sub">公開しているプロフィールはありません</span>'}</div>${self ? `<div class="sub">他のメンバーにはこう表示されます。${btn('profile', 'プロフィールを編集', 'link')}</div>` : ''}${lead && m.role !== 'leader' ? `<div class="row">${btn('perm', m.role === 'editor' ? '編集権限を外す' : '編集権限を付ける', '', `data-id="${m.user_id}"`)}${btn('kick', '退会させる', 'bad', `data-id="${m.user_id}"`)}</div>` : ''}</div>`;
       }).join('');
-    if (!lead) h += `<div class="sub">権限の変更はリーダーだけができます。</div>${btn('leave', 'この作品から退会する', 'bad')}`;
+    if (!lead && !V.demo) h += `<div class="sub">権限の変更はリーダーだけができます。</div>${btn('leave', 'この作品から退会する', 'bad')}`;
   } else {
     h += `<div class="card">${D.log.map(l => `<div class="item" style="grid-template-columns:1fr"><div><div class="sub">${new Date(l.created_at).toLocaleString('ja-JP')}　${esc(nameOf(l.user_id))}</div>${esc(l.summary)}</div></div>`).join('') || '<div class="sub">編集すると、ここに「誰が・いつ・何を」が残ります。自分メモとマーカーは記録されません。</div>'}</div>`;
   }
@@ -347,7 +355,82 @@ function printView() {
  <div class="seg" role="group" aria-label="印刷する範囲">${btn('pscope', '全体の台本', '', `data-v="all" aria-pressed="${!only}"`)}${btn('pscope', '自分の出番', '', `data-v="mine" aria-pressed="${only}"`)}</div>
  <div class="row">${ck('pub', '指示')}${ck('time', '時刻と尺')}${ck('mark', 'マーカー')}${ck('memo', '自分メモ')}</div>
  ${btn('doprint', '印刷する', 'pri')}<div class="sub">A4で印刷されます。スマホでは、印刷画面の「共有」からPDFとして保存することもできます。マーカーと自分メモは、自分が印刷したときだけ入ります。</div>
- <div class="paper${p.time ? '' : ' notime'}"><header><h2>${esc(D.g.name)}</h2><div>${only ? esc(nameOf(U.id)) + 'の出番' : '全体の台本'}・総時間 ${fmt(total())}・${new Date().toLocaleDateString('ja-JP')}</div></header>${body || '<div>印刷する内容がありません。</div>'}</div>`;
+ <div class="paper${p.time ? '' : ' notime'}"><header><h2>${esc(D.g.name)}</h2><div>${only ? esc(nameOf(myId())) + 'の出番' : '全体の台本'}・総時間 ${fmt(total())}・${new Date().toLocaleDateString('ja-JP')}</div></header>${body || '<div>印刷する内容がありません。</div>'}</div>`;
+}
+
+/* ---------- サンプル（作品の数に数えない、見るだけの見本。データは保存しない） ---------- */
+const SAMPLE = `○出会い
+放課後の部室。机の上に怪しい装置がある。
+＊部長：下手から駆け込み、舞台中央で止まる
+部長「できた！ ついに全自動宿題やる機が完成した！」
+新入部員「それ、先輩が隣で宿題してるだけでは？」
+＊部長：ゆっくり客席を向く
+部長「……自動で、やってるだろ。私が。」
+新入部員「入部届、まだ出してなくてよかったです。」
+＊新入部員：入部届をそっとカバンに戻す
+部長「待って！ 二号機がある！ 二号機を見てから決めて！」
+新入部員「二号機は何をするんですか。」
+部長「一号機を応援する。」
+○廃部の危機
+＊生徒会長：上手から無言で入り、書類を掲げる
+生徒会長「発明部の皆さん。今月いっぱいで廃部です。」
+部長「そんな！ うちはまだ何も壊してないぞ！」
+生徒会長「先週、理科室の扉を自動ドアにしましたね。」
+部長「した。」
+生徒会長「二度と開かなくなりました。」
+新入部員「閉まる方は完璧だったんですね。」
+生徒会長「部員は二名以上、成果は一つ以上。それが存続の条件です。」
+＊部長：新入部員の肩をがっしりつかむ
+部長「聞いたな。君はもう、逃げられない。」
+新入部員「条件を出されたの、私じゃないんですけど。」
+○顧問、起きる
+＊顧問：奥の机から、寝ぐせのままむくりと起きる
+顧問「……話は聞かせてもらった。半分くらい。」
+部長「先生！ 廃部を止めてください！」
+顧問「いいだろう。会長、ここは大人に任せなさい。」
+生徒会長「では先生、活動報告書の提出をお願いします。三年分です。」
+＊顧問：そっと机に伏せる
+新入部員「また寝た。」
+部長「起きて先生！ 大人が！ 大人が必要なんです！」
+顧問「大人はな、都合が悪いと眠くなるんだ。」
+生徒会長「発表会は金曜です。成果を見せてください。」
+＊生徒会長：一礼して上手へ去る
+○発表会
+＊部長：布をかけた装置を中央に運ぶ
+部長「三日間、寝ずに作りました。全自動、部員勧誘機です。」
+生徒会長「動かしてみてください。」
+＊部長：布を勢いよく取る
+＊新入部員：装置の中から顔を出す
+新入部員「……入りませんか、発明部。」
+生徒会長「中に人がいますね。」
+新入部員「自分で入りました。この部、放っておけないので。」
+部長「お前……！」
+顧問「会長。二名、そろったんじゃないか。」
+生徒会長「……部員の条件は認めます。成果の方は？」
+部長「二号機が、全力で応援しています。」
+＊生徒会長：ため息をつき、書類を二つに破る`;
+function sampleGroup() {
+  const cast = [['部長', 'demo-me', '発明部の部長。自信だけは満々'], ['新入部員', 'demo-2', '見学に来ただけの1年生。冷静なツッコミ役'], ['生徒会長', 'demo-1', '規則に厳しい。足音を立てずに現れる'], ['顧問', 'demo-3', 'いつも寝ている。都合が悪いとさらに眠くなる']];
+  const chars = cast.map(([name, performer_id, memo], i) => ({ id: 'demo-c' + i, name, performer_id, memo }));
+  const cid = n => chars.find(c => c.name === n)?.id || null;
+  const scenes = parseDraft(SAMPLE).scenes.map((s, i) => ({ id: 'demo-s' + i, name: s.name, direction: '', direction_color: '', position: i + 1,
+    items: s.items.map((x, j) => ({ id: `demo-i${i}-${j}`, kind: x.type, character_id: x.chara ? cid(x.chara) : null, body: x.text, seconds: x.sec, simultaneous: false, direction: '', direction_color: '', position: j + 1 })) }));
+  const find = t => scenes.flatMap(s => s.items).find(x => x.body.startsWith(t));
+  Object.assign(scenes[0], { direction: 'テンポよく。前の人の語尾にかぶせない。' });
+  Object.assign(scenes[3], { direction: '最後の一言までは、本気の感動シーンとして演じる。', direction_color: 'purple' });
+  Object.assign(find('それ、先輩が'), { direction: '真顔で。笑わない', direction_color: 'red' });
+  Object.assign(find('上手から無言で'), { direction: '足音を立てない' });
+  Object.assign(find('装置の中から'), { simultaneous: true, direction: '客席に気づかれるまで待つ' });
+  const me = ME?.display_name || 'あなた', t = m => new Date(Date.now() - m * 60000).toISOString();
+  return {
+    g: { id: 'sample', name: '放課後の発明部（サンプル）', description: '4場面の短編コメディ', invite_code: 'SAMPLE' }, role: 'member',
+    members: [['demo-1', 'leader'], ['demo-2', 'editor'], ['demo-me', 'member'], ['demo-3', 'member']].map(([user_id, role]) => ({ user_id, role })),
+    people: { 'demo-me': { display_name: me, gender: DET.gender_public ? DET.gender : null }, 'demo-1': { display_name: 'はると', gender: '男性', height: 172, affiliation: '劇団ひだまり' }, 'demo-2': { display_name: 'みお', gender: '女性' }, 'demo-3': { display_name: 'そら' } },
+    scenes, chars, draft: '',
+    memos: { [find('……自動で').id]: { body: '一拍おいてから。開き直るように', color: 'blue' } },
+    marks: { [find('一号機を応援').id]: 'yellow' },
+    log: [['demo-1', '発表会：動き「布を勢いよく取る」を編集', 12], ['demo-2', '登場人物「顧問」を編集', 95], ['demo-1', '書いた台本を反映（場面4件・項目46件）', 1440]].map(([user_id, summary, m]) => ({ user_id, summary, created_at: t(m) }))
+  };
 }
 
 /* ---------- プライバシーポリシー（ログインしなくても読める。URLの末尾 #privacy で開く） ---------- */
@@ -496,7 +579,9 @@ async function reload() { if (D) await loadGroup(D.g.id); }
 /* ---------- 操作 ---------- */
 const A = {
   authmode(d) { V.auth = d.v; V.sent = ''; },
-  home() { V.view = 'home'; if (ch) { sb.removeChannel(ch); ch = null; } D = null; run(async () => { await loadGroups(); render(); }); },
+  sample() { V.demo = true; D = sampleGroup(); V.view = 'work'; V.tab = 'script'; scrollTo(0, 0); },
+  stats() { run(async () => { await loadStats(); render(); toast('最新の数字にしました。'); }); return 'keep'; },
+  home() { if (V.demo) { V.demo = false; D = null; V.view = U ? 'home' : 'auth'; scrollTo(0, 0); return; } V.view = 'home'; if (ch) { sb.removeChannel(ch); ch = null; } D = null; run(async () => { await loadGroups(); render(); }); },
   plan() { V.view = 'plan'; scrollTo(0, 0); }, profile() { V.view = 'profile'; scrollTo(0, 0); },
   open(d) { run(async () => { await openGroup(d.id); if (D) { V.view = 'work'; V.tab = 'script'; scrollTo(0, 0); } render(); }); return 'keep'; },
   tab(d) { V.tab = d.id; scrollTo(0, 0); },
@@ -540,6 +625,7 @@ const A = {
   memo(d) {
     const id = d.id, cur = D.memos[id];
     open('自分だけのメモ', `<div class="sub">表示されるのは自分の画面だけです。リーダーにも見えません。</div>` + area('m', '内容（空にすると削除）', cur?.body || '', 'maxlength="2000"') + pick('mc', cur?.color, 'メモの文字色'), '保存', async () => {
+      if (V.demo) { if (val('m')) D.memos[id] = { item_id: id, body: val('m'), color: picked('mc') }; else delete D.memos[id]; return; }
       if (val('m')) ok(await sb.from('private_memos').upsert({ user_id: U.id, item_id: id, group_id: D.g.id, body: val('m'), color: picked('mc') }, { onConflict: 'user_id,item_id' }));
       else if (cur) ok(await sb.from('private_memos').delete().eq('item_id', id).eq('user_id', U.id));
       await reload();
@@ -551,7 +637,8 @@ const A = {
     return 'keep';
   },
   setmark(d) {
-    close(); run(async () => {
+    close(); if (V.demo) { if (d.c) D.marks[d.id] = d.c; else delete D.marks[d.id]; render(); return 'keep'; }
+    run(async () => {
       if (d.c) ok(await sb.from('markers').upsert({ user_id: U.id, item_id: d.id, group_id: D.g.id, color: d.c }, { onConflict: 'user_id,item_id' }));
       else ok(await sb.from('markers').delete().eq('item_id', d.id).eq('user_id', U.id));
       await reload(); render();
@@ -672,7 +759,7 @@ function shift(d, n) {
 
 /* ---------- 表示 ---------- */
 function render() {
-  if (!['auth', 'newpw', 'loading', 'privacy'].includes(V.view) && !U) V.view = 'auth';
+  if (!['auth', 'newpw', 'loading', 'privacy'].includes(V.view) && !U && !(V.demo && ['work', 'print'].includes(V.view))) V.view = 'auth';
   if (['work', 'print', 'write'].includes(V.view) && !D) V.view = 'home';
   if (V.view === 'write' && !canEdit()) V.view = 'work';
   const views = { loading: () => '<div class="sub">読み込み中…</div>', auth: authView, newpw: newpwView, privacy: privacyView, home, work, write: writer, plan, profile, print: printView };
@@ -684,6 +771,7 @@ function render() {
 }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return; const a = el.dataset.a; if (!A[a]) return;
+  if (V.demo && ['copyinv', 'bulk', 'item', 'scene', 'char', 'write', 'perm', 'kick', 'leave', 'up', 'down', 'delitem', 'delscene', 'delchar'].includes(a)) { toast('サンプルでは編集できません。自分の作品を作って試してください。'); return; }
   if (['kick', 'leave', 'delitem', 'delscene', 'delchar'].includes(a) && !confirmTwice(el)) return;
   if (A[a](el.dataset, el) !== 'keep') render();
 });
@@ -721,6 +809,7 @@ document.addEventListener('change', e => {
 /* ---------- 起動とログイン状態 ---------- */
 let authKey = '∅';
 async function afterAuth() {
+  if (V.demo) { V.demo = false; D = null; }
   if (V.view === 'newpw') { render(); return; }
   if (!U) { if (ch) { sb.removeChannel(ch); ch = null; } D = null; GROUPS = []; ME = null; V.prevView = 'auth'; V.view = isPrivacy() ? 'privacy' : 'auth'; render(); return; }
   V.view = 'loading'; render();
