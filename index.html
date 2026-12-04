@@ -85,6 +85,19 @@ html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important
 
 a{color:var(--accent)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.stats b{font:700 20px/1.3 var(--body);font-variant-numeric:tabular-nums}
+/* 台本を書く画面：スマホは1列のまま。画面が広いときだけ右にプレビュー */
+.wgrid{display:block}.wleft{display:flex;flex-direction:column;gap:12px;min-width:0}.wpane{display:none}
+#wprev{display:flex;flex-direction:column;gap:14px}#wprev h3{font:700 15px/1.5 var(--disp);margin:0 0 4px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.pv-s{display:flex;flex-direction:column;gap:2px}.pv-i{padding:4px 8px;border-radius:6px;border-left:3px solid transparent;font-size:14px;line-height:1.7}
+.pv-i b{margin-right:4px}.pv-line{font:600 15px/1.7 var(--disp)}.pv-move{color:var(--move)}
+.pv-i.cur,.pv-s.cur h3{background:var(--pubbg);border-left-color:var(--accent)}
+@media (min-width:1000px){
+ body.wide .wrap{max-width:1240px}
+ .wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+ .wpane>.row:first-child{position:sticky;top:-14px;margin:-14px -14px 0;padding:12px 14px 8px;background:var(--card);border-bottom:1px solid var(--line);z-index:1}
+ .wpane{display:flex;flex-direction:column;gap:10px;position:sticky;top:calc(12px + env(safe-area-inset-top,0px));max-height:calc(100vh - 24px);overflow:auto}
+ body.wide #wt{height:calc(100vh - 380px);min-height:320px}
+}
 .demo.sample{border-style:solid;background:var(--card)}
 .policy{display:flex;flex-direction:column;gap:10px;line-height:1.8}
 .policy h1{font:800 21px/1.5 var(--disp)}.policy h2{font:700 17px/1.5 var(--disp);margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
@@ -517,9 +530,9 @@ function parse(text) {
 function parseDraft(text) {
   const scenes = [{ name: '', items: [] }], odd = []; text.split('\n').forEach((raw, i) => {
     const t = raw.trim(); if (!t) return;
-    if (/^[○〇◯■]/.test(t)) { scenes.push({ name: t.slice(1).trim().slice(0, 40) || '無題の場面', items: [] }); return; }
+    if (/^[○〇◯■]/.test(t)) { scenes.push({ name: t.slice(1).trim().slice(0, 40) || '無題の場面', items: [], line: i }); return; }
     const r = parse(t), items = scenes[scenes.length - 1].items;
-    if (r.items.length) items.push(r.items[0]); else { if (t.includes('「')) odd.push(i + 1); items.push({ type: 'move', chara: '', text: t.replace(/^[＊*]\s*/, '') || t, sec: 3 }); }
+    if (r.items.length) items.push({ ...r.items[0], line: i }); else { if (t.includes('「')) odd.push(i + 1); items.push({ type: 'move', chara: '', text: t.replace(/^[＊*]\s*/, '') || t, sec: 3, line: i }); }
   });
   return { scenes: scenes.filter(s => s.name || s.items.length), odd };
 }
@@ -527,12 +540,14 @@ function writer() {
   const v = !!V.vert;
   return `<div class="row between">${btn('back', '‹ 台本へ', 'link')}<div class="seg" role="group" aria-label="書字方向">${btn('dir', '横書き', '', `data-v="" aria-pressed="${!v}"`)}${btn('dir', '縦書き', '', `data-v="1" aria-pressed="${v}"`)}</div></div>
  <h1>台本を書く</h1><div class="sub">${esc(D.g.name)}</div>
+ <div class="wgrid"><div class="wleft">
  <div class="row" id="chips"></div>
  <div class="row"><input id="role" placeholder="新しい役名" maxlength="20" aria-label="新しい役名" style="flex:1;min-width:0">${btn('addrole', 'セリフを入れる')}</div>
  <div class="sub">直前のセリフ（3つ）</div><div id="prev" class="${v ? 'vert' : ''}"></div>
  <textarea id="wt" class="${v ? 'vert' : ''}" maxlength="200000" aria-label="台本の本文" placeholder="○出会い&#10;放課後の部室。&#10;部長「できた！」&#10;＊部長：布を取る">${esc(D.draft)}</textarea>
  <div id="count" class="sub"></div>${btn('reflect', '台本に反映する', 'pri')}
- <details class="sub"><summary>書き方</summary>○で始まる行は場面の見出し<br>役名「セリフ」はセリフ<br>＊役名：内容はその役の動き<br>それ以外の行はト書き<br>下書きは自動で保存され、ほかの端末からも続きを書けます</details>`;
+ <details class="sub"><summary>書き方</summary>○で始まる行は場面の見出し<br>役名「セリフ」はセリフ<br>＊役名：内容はその役の動き<br>それ以外の行はト書き<br>下書きは自動で保存され、ほかの端末からも続きを書けます</details>
+ </div><aside class="wpane card" aria-label="プレビュー"><div class="row between"><b>プレビュー</b><span class="sub">反映するとこの形で入ります</span></div><div id="wprev"></div></aside></div>`;
 }
 function recent() {
   const t = $('wt'); if (!t) return; const head = t.value.slice(0, t.selectionStart), before = head.slice(0, head.lastIndexOf('\n') + 1);
@@ -541,11 +556,29 @@ function recent() {
   const html = all.map(x => `<p><b>${x._n && !x.character_id ? esc(x._n) + '(演者なし)' : label(x)}</b>「${esc(x.body)}」</p>`).join('') || '<p class="sub">まだセリフはありません。</p>', el = $('prev');
   if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; el.scrollTop = el.scrollHeight; el.scrollLeft = V.vert ? -el.scrollWidth : 0; }
 }
+/* PCなど画面が広いときだけ、右側に反映後の形を表示する */
+const wideWriter = () => { const p = document.querySelector('.wpane'); return !!p && getComputedStyle(p).display !== 'none'; };
+function wpreview() {
+  const el = $('wprev'); if (!el || !wideWriter()) return;
+  const { scenes } = parseDraft($('wt').value), first = D.scenes.length === 1 && !D.scenes[0].items.length && !D.scenes[0].direction ? 0 : D.scenes.length;
+  const who = n => n ? esc(n) + '(' + esc(known(n) ? nameOf(known(n)) : '演者なし') + ')' : 'ト書き';
+  el.innerHTML = scenes.map((s, i) => `<section class="pv-s"${s.line !== undefined ? ` data-line="${s.line}"` : ''}><h3>${first + i + 1}. ${esc(s.name || `第${first + i + 1}場`)}</h3>${s.items.map(x => `<div class="pv-i" data-line="${x.line}"><b>${who(x.chara)}</b>${x.type === 'line' ? `<span class="pv-line">「${esc(x.text)}」</span>` : `<span class="pv-move">${esc(x.text)}</span>`}</div>`).join('') || '<div class="sub">まだ何もありません。</div>'}</section>`).join('') || '<div class="sub">左に書くと、ここに台本の形で表示されます。</div>';
+  delete el.dataset.cur; whighlight();
+}
+function whighlight() {
+  const el = $('wprev'), t = $('wt'); if (!el || !t || !wideWriter()) return;
+  const line = t.value.slice(0, t.selectionStart).split('\n').length - 1;
+  let hit = null; el.querySelectorAll('[data-line]').forEach(n => { if (+n.dataset.line <= line && (!hit || +n.dataset.line >= +hit.dataset.line)) hit = n; });
+  const key = hit ? hit.dataset.line : ''; if (el.dataset.cur === key) return; el.dataset.cur = key;
+  el.querySelectorAll('.cur').forEach(n => n.classList.remove('cur'));
+  if (hit) { hit.classList.add('cur'); const p = el.closest('.wpane'), r = hit.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (r.top < pr.top + 40 || r.bottom > pr.bottom - 10) p.scrollTop += r.top - pr.top - pr.height / 3; }
+}
+let wpt = null;
 function status() {
   if (!$('wt')) return; const { scenes, odd } = parseDraft($('wt').value), all = scenes.flatMap(s => s.items);
   const names = [...new Set([...roles(), ...all.map(x => x.chara).filter(Boolean)])];
   $('chips').innerHTML = btn('ins', '○場面', '', 'data-s="1"') + btn('ins', '＊動き', '', 'data-m="1"') + names.map(c => btn('ins', esc(c), '', `data-r="${esc(c)}"`)).join('');
-  recent();
+  recent(); clearTimeout(wpt); wpt = setTimeout(wpreview, 150);
   $('count').innerHTML = `場面 ${scenes.length}・セリフ ${all.filter(x => x.type === 'line').length}・動き/ト書き ${all.filter(x => x.type === 'move').length}${odd.length ? `<div style="color:var(--bad)">${odd.join('、')}行目はセリフの形になっていないため、ト書きになります。</div>` : ''}`;
 }
 let dt = null;
@@ -766,6 +799,7 @@ function render() {
   $('app').innerHTML = views[V.view]();
   if (V.view === 'write') { const t = $('wt'); t.setSelectionRange(t.value.length, t.value.length); status(); }
   document.body.classList.toggle('mine', V.view === 'work' && V.tab === 'mine');
+  document.body.classList.toggle('wide', V.view === 'write');
   const t = $('tabs'); t.hidden = V.view !== 'work';
   t.innerHTML = [['script', '全体の台本'], ['mine', '自分の出番'], ['chars', '登場人物'], ['members', 'メンバー'], ['log', '履歴']].map(([k, n]) => btn('tab', n, '', `data-id="${k}" aria-current="${V.tab === k}"`)).join('');
 }
@@ -800,7 +834,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'wt') { D.draft = e.target.value; saveDraft(); status(); }
 });
 $('app').addEventListener('keydown', e => { if (e.target.id === 'role' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A.addrole(); } });
-['selectionchange', 'keyup', 'click'].forEach(n => document.addEventListener(n, () => { if (V.view === 'write' && $('wt')) recent(); }));
+['selectionchange', 'keyup', 'click'].forEach(n => document.addEventListener(n, () => { if (V.view === 'write' && $('wt')) { recent(); whighlight(); } }));
+window.addEventListener('resize', () => { if (V.view === 'write') wpreview(); });
 document.addEventListener('change', e => {
   if (e.target.dataset.p) { V.pr[e.target.dataset.p] = e.target.checked; savePrefs(); render(); return; }
   if (e.target.dataset.r !== undefined) bm[e.target.dataset.r] = e.target.value;
