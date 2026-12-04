@@ -440,12 +440,12 @@ function sampleGroup() {
   const me = ME?.display_name || 'あなた', t = m => new Date(Date.now() - m * 60000).toISOString();
   return {
     g: { id: 'sample', name: '放課後の発明部（サンプル）', description: '4場面の短編コメディ', invite_code: 'SAMPLE' }, role: 'member',
-    members: [['demo-1', 'leader'], ['demo-2', 'editor'], ['demo-me', 'member'], ['demo-3', 'member']].map(([user_id, role]) => ({ user_id, role })),
-    people: { 'demo-me': { display_name: me, gender: DET.gender_public ? DET.gender : null }, 'demo-1': { display_name: 'はると', gender: '男性', height: 172, affiliation: '劇団ひだまり' }, 'demo-2': { display_name: 'みお', gender: '女性' }, 'demo-3': { display_name: 'そら' } },
+    members: [['demo-4', 'leader'], ['demo-2', 'editor'], ['demo-1', 'member'], ['demo-me', 'member'], ['demo-3', 'member']].map(([user_id, role]) => ({ user_id, role })),
+    people: { 'demo-me': { display_name: me, gender: DET.gender_public ? DET.gender : null }, 'demo-1': { display_name: '春人', gender: '男性', height: 172, affiliation: '劇団ひだまり' }, 'demo-2': { display_name: 'みお', gender: '女性' }, 'demo-3': { display_name: 'ヨッシー' }, 'demo-4': { display_name: 'TAKADA' } },
     scenes, chars, draft: '',
     memos: { [find('……自動で').id]: { body: '一拍おいてから。開き直るように', color: 'blue' } },
     marks: { [find('一号機を応援').id]: 'yellow' },
-    log: [['demo-1', '発表会：動き「布を勢いよく取る」を編集', 12], ['demo-2', '登場人物「顧問」を編集', 95], ['demo-1', '書いた台本を反映（場面4件・項目46件）', 1440]].map(([user_id, summary, m]) => ({ user_id, summary, created_at: t(m) }))
+    log: [['demo-4', '発表会：動き「布を勢いよく取る」を編集', 12], ['demo-2', '登場人物「顧問」を編集', 95], ['demo-4', '書いた台本を反映（場面4件・項目46件）', 1440]].map(([user_id, summary, m]) => ({ user_id, summary, created_at: t(m) }))
   };
 }
 
