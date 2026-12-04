@@ -213,7 +213,7 @@ function refresh() {
   rt = setTimeout(async () => {
     if (!D || V.demo) return;
     try {
-      if (!await loadGroup(D.g.id)) { if (ch) { sb.removeChannel(ch); ch = null; } toast('この作品から外れました。'); V.view = 'home'; await loadGroups(); render(); return; }
+      if (!await loadGroup(D.g.id)) { if (!await checkSession()) return; if (ch) { sb.removeChannel(ch); ch = null; } toast('この作品から外れました。'); V.view = 'home'; await loadGroups(); render(); return; }
     } catch (e) { console.warn('refresh failed', e); return; }
     if (V.view === 'write') status(); else if (V.view === 'work' || V.view === 'print') render();
   }, 300);
@@ -351,6 +351,9 @@ function profile() {
  ${f('affiliation', '所属', `<input id="pf-affiliation" maxlength="40" value="${esc(p.affiliation || '')}" placeholder="劇団名・学校名など" ${prem ? '' : 'disabled'} aria-label="所属">`, !prem)}
  ${f('age', '年齢', num('age', '年齢', '歳', 0, 120, '6em'), !prem)}
  ${btn('saveprof', '保存する', 'pri')}
+ <div class="card"><b>ログイン中の端末</b><div class="sub">同時に使えるのは2台までです。3台目でログインすると、いちばん長く使われていない端末がログアウトされます。</div>
+ ${SESS ? SESS.map(x => `<div class="row between"><span>${esc(x.device || '不明な端末')}${x.is_current ? ' <span class="tag">この端末</span>' : ''}</span><span class="sub">${ago(x.last_seen)}</span></div>`).join('') || '<div class="sub">記録はまだありません。</div>' : '<div class="sub">読み込み中…</div>'}
+ ${SESS && SESS.length > 1 ? `<div>${btn('endothers', 'ほかの端末からログアウト')}</div>` : ''}</div>
  <div class="row" style="margin-top:12px">${btn('logout', 'ログアウト')}<a href="#privacy" class="sub">プライバシーポリシー</a></div>
  <div class="card"><b>アカウントの削除</b><div class="sub">プロフィール、自分メモ、マーカー、下書きがすべて消え、元に戻せません。</div><div>${btn('delacct', 'アカウントを削除', 'bad')}</div></div>`;
 }
@@ -469,10 +472,11 @@ ${tbl(['情報', '内容', '取得するとき'], [
     ['自分だけの情報', '自分メモとその文字色、マーカー、「台本を書く」の下書き', '入力したとき'],
     ['編集履歴', '誰が、いつ、何を編集したか', '編集、参加、退会'],
     ['端末に保存する情報', 'ログイン状態を保つための情報、表示の設定（縦書き・印刷の設定）、「まとめて書く」の下書き。利用者のブラウザの中だけに保存します', '利用中'],
+    ['ログイン中の端末', '端末とブラウザの種類（例：iPhone・Safari）と、最後に使った日時。ログアウトすると消えます', 'ログイン中'],
     ['アクセスの記録', 'IPアドレス、ブラウザの種類、アクセス日時など。下の「外部サービス」が自動で記録します', 'ページを開いたとき']])}
 <h2>利用目的</h2>
 <p>取得した情報は、次の目的にだけ使います。これ以外の目的で使う場合は、あらかじめ本人の同意を得ます。</p>
-<ol><li>本サービスの提供（ログイン、作品と台本の保存・表示・印刷）</li><li>同じ作品のメンバーとの共有と、編集内容のリアルタイム反映</li><li>本人確認と、登録確認・パスワード再設定のメール送信</li><li>利用プラン（FREE・PREMIUM）の管理</li><li>お問い合わせへの対応と、重要なお知らせの連絡</li><li>不正利用の防止と、障害の調査・対応</li><li>本サービスの改善（個人を特定しない形にまとめて分析します）</li></ol>
+<ol><li>本サービスの提供（ログイン、作品と台本の保存・表示・印刷）</li><li>同じ作品のメンバーとの共有と、編集内容のリアルタイム反映</li><li>本人確認と、登録確認・パスワード再設定のメール送信</li><li>利用プラン（FREE・PREMIUM）の管理</li><li>お問い合わせへの対応と、重要なお知らせの連絡</li><li>不正利用の防止（同時にログインできる端末を2台までにすることを含みます）と、障害の調査・対応</li><li>本サービスの改善（個人を特定しない形にまとめて分析します）</li></ol>
 <h2>ほかの利用者に見える情報</h2>
 <p>あなたの情報が見えるのは、同じ作品に参加しているメンバーだけです。作品に参加していない人には、作品も名前も表示されません。</p>
 ${tbl(['情報', '見える人'], [
@@ -515,7 +519,7 @@ ${tbl(['場合', '扱い'], [
 <p>個人情報の取り扱いに関するご質問、苦情、請求は、次の窓口で受け付けます。</p>
 ${tbl(['項目', '内容'], [['運営者', 'セリフリ運営（ガチがちぇす）'], ['お問い合わせ先', '<span style="user-select:all">gacches.serifuri@gmail.com</span>']])}
 <p>運営者の氏名は、お問い合わせいただいた方に遅滞なくお知らせします。</p>
-<p>制定：2026年11月30日</p></article>`;
+<p>制定：2026年11月30日<br>改定：2026年12月4日（ログイン中の端末の記録を追加）</p></article>`;
 }
 
 /* ---------- 台本を書く画面。縦書き・横書きはここだけで切り替える ---------- */
@@ -604,7 +608,7 @@ const close = () => { $('ov').hidden = true; submit = null; };
 const full = () => { if (ME.plan !== 'premium' && GROUPS.length >= 1) { toast('無料プランで参加できる作品は合計1つです。'); return true; } return false; };
 function confirmTwice(el) { if (el.dataset.sure) return true; el.dataset.sure = 1; el.textContent = 'もう一度押すと実行'; return false; }
 async function openGroup(gid) {
-  if (!await loadGroup(gid)) { toast('この作品は開けません。'); await loadGroups(); V.view = 'home'; return; }
+  if (!await loadGroup(gid)) { if (!await checkSession()) return; toast('この作品は開けません。'); await loadGroups(); V.view = 'home'; return; }
   V.gid = gid; subscribe(gid);
 }
 async function reload() { if (D) await loadGroup(D.g.id); }
@@ -615,11 +619,17 @@ const A = {
   sample() { V.demo = true; D = sampleGroup(); V.view = 'work'; V.tab = 'script'; scrollTo(0, 0); },
   stats() { run(async () => { await loadStats(); render(); toast('最新の数字にしました。'); }); return 'keep'; },
   home() { if (V.demo) { V.demo = false; D = null; V.view = U ? 'home' : 'auth'; scrollTo(0, 0); return; } V.view = 'home'; if (ch) { sb.removeChannel(ch); ch = null; } D = null; run(async () => { await loadGroups(); render(); }); },
-  plan() { V.view = 'plan'; scrollTo(0, 0); }, profile() { V.view = 'profile'; scrollTo(0, 0); },
+  plan() { V.view = 'plan'; scrollTo(0, 0); }, profile() { V.view = 'profile'; scrollTo(0, 0); run(async () => { await loadSessions(); if (V.view === 'profile') render(); }); },
   open(d) { run(async () => { await openGroup(d.id); if (D) { V.view = 'work'; V.tab = 'script'; scrollTo(0, 0); } render(); }); return 'keep'; },
   tab(d) { V.tab = d.id; scrollTo(0, 0); },
   close,
-  logout() { run(async () => { if (ch) { sb.removeChannel(ch); ch = null; } ok(await sb.auth.signOut()); }); return 'keep'; },
+  logout() { run(async () => { if (ch) { sb.removeChannel(ch); ch = null; } try { await sb.rpc('end_session'); } catch (e) { } ok(await sb.auth.signOut()); }); return 'keep'; },
+  endothers() {
+    run(async () => {
+      ok(await sb.rpc('end_other_sessions')); try { await sb.auth.signOut({ scope: 'others' }); } catch (e) { }
+      await loadSessions(); render(); toast('ほかの端末をログアウトしました。');
+    }); return 'keep';
+  },
   delacct() {
     const lead = GROUPS.filter(g => g.role === 'leader');
     open('アカウントを削除', `<div>削除すると、次のものがすべて消え、元に戻せません。</div><ul style="margin:0;padding-left:1.4em"><li>アカウントとプロフィール</li><li>自分メモ、マーカー、台本の下書き</li><li>すべての作品への参加</li></ul>
@@ -841,6 +851,31 @@ document.addEventListener('change', e => {
   if (e.target.dataset.r !== undefined) bm[e.target.dataset.r] = e.target.value;
 });
 
+/* ---------- 同時に使える端末は2台まで（判定はデータベース側） ---------- */
+let SESS = null;
+function deviceLabel() {
+  const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1;
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && touch) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'その他の端末';
+  const br = /Edg\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'ブラウザ';
+  return os + '・' + br;
+}
+/* この端末を記録する。ほかの端末に押し出されていたら、ログアウトして知らせる */
+async function checkSession() {
+  if (!U) return true;
+  try { const { data, error } = await sb.rpc('register_session', { p_device: deviceLabel() }); if (!error && data === 'revoked') { await kicked(); return false; } } catch (e) { }
+  return true;
+}
+async function kicked() {
+  if (ch) { sb.removeChannel(ch); ch = null; }
+  D = null; GROUPS = []; V.demo = false; close();
+  await sb.auth.signOut({ scope: 'local' });
+  toast('別の端末でログインしたため、この端末はログアウトしました。同時に使えるのは2台までです。');
+}
+async function loadSessions() { try { const { data, error } = await sb.rpc('my_sessions'); SESS = error ? null : data; } catch (e) { SESS = null; } }
+const ago = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 60000)); return m < 2 ? 'いま' : m < 60 ? m + '分前' : m < 1440 ? Math.round(m / 60) + '時間前' : Math.round(m / 1440) + '日前'; };
+setInterval(() => { if (U && !document.hidden) checkSession(); }, 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && U) checkSession(); });
+
 /* ---------- 起動とログイン状態 ---------- */
 let authKey = '∅';
 async function afterAuth() {
@@ -848,6 +883,7 @@ async function afterAuth() {
   if (V.view === 'newpw') { render(); return; }
   if (!U) { if (ch) { sb.removeChannel(ch); ch = null; } D = null; GROUPS = []; ME = null; V.prevView = 'auth'; V.view = isPrivacy() ? 'privacy' : 'auth'; render(); return; }
   V.view = 'loading'; render();
+  if (!await checkSession()) return;
   try { await loadMe(); await loadGroups(); } catch (e) { toast(errMsg(e)); }
   V.prevView = 'home'; V.view = isPrivacy() ? 'privacy' : 'home'; V.sent = ''; render();
   if (pendingJoin) { history.replaceState(null, '', APP_URL); A.join({ code: pendingJoin }); }
