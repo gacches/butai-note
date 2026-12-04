@@ -856,7 +856,8 @@ let SESS = null;
 function deviceLabel() {
   const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1;
   const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && touch) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'その他の端末';
-  const br = /Edg\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'ブラウザ';
+  let home = false; try { home = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) {}
+  const br = home ? 'ホーム画面' : /Edg\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'ブラウザ';
   return os + '・' + br;
 }
 /* この端末を記録する。ほかの端末に押し出されていたら、ログアウトして知らせる */
